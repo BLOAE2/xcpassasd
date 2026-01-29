@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SiKON - Sistem Konsultasi Audit</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+        
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body, html { height: 100%; font-family: 'Plus Jakarta Sans', sans-serif; background: #f8fafc; overflow: hidden; }
+        
+        .page { display: none; height: 100vh; width: 100%; }
+        .page.active { display: flex; }
+        
+        .sidebar { width: 260px; background: #0f172a; color: #94a3b8; display: flex; flex-direction: column; }
+        .nav-link { padding: 12px 24px; display: flex; align-items: center; gap: 12px; cursor: pointer; transition: 0.2s; border-left: 4px solid transparent; }
+        .nav-link:hover { background: #1e293b; color: white; }
+        .nav-link.active { background: #1e293b; color: #3b82f6; border-left-color: #3b82f6; font-weight: 600; }
+        
+        .main-container { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+        .content-area { flex: 1; overflow-y: auto; padding: 2rem; }
+        
+        .card { background: white; border-radius: 16px; border: 1px solid #e2e8f0; }
+        
+        .status-pill { padding: 4px 10px; border-radius: 6px; font-size: 10px; font-weight: 700; text-transform: uppercase; }
+        .status-waiting { background: #eff6ff; color: #2563eb; }
+        .status-done { background: #f0fdf4; color: #16a34a; }
+        .status-action { background: #fffbeb; color: #d97706; }
+
+        .chat-bubble { max-width: 80%; padding: 12px 16px; border-radius: 16px; font-size: 14px; margin-bottom: 8px; position: relative; }
+        .chat-left { background: white; border: 1px solid #e2e8f0; border-bottom-left-radius: 2px; align-self: flex-start; }
+        .chat-right { background: #2563eb; color: white; border-bottom-right-radius: 2px; align-self: flex-end; }
+        
+        .file-attachment { display: flex; align-items: center; gap: 10px; padding: 8px; background: rgba(0,0,0,0.05); border-radius: 8px; margin-top: 5px; border: 1px dashed rgba(0,0,0,0.1); }
+        .chat-right .file-attachment { background: rgba(255,255,255,0.1); border-color: rgba(255,255,255,0.2); }
+
+        .checkbox-container { display: flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; }
+        .checkbox-container input { display: none; }
+        .checkmark { width: 18px; height: 18px; border: 2px solid #cbd5e1; border-radius: 4px; display: flex; align-items: center; justify-content: center; transition: 0.2s; }
+        .checkbox-container input:checked + .checkmark { background: #3b82f6; border-color: #3b82f6; }
+        .checkbox-container input:checked + .checkmark::after { content: "\f00c"; font-family: "Font Awesome 6 Free"; font-weight: 900; color: white; font-size: 10px; }
+
+        input:read-only { background-color: #f1f5f9; color: #64748b; cursor: not-allowed; }
+
+        .status-indicator { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+        .status-online { background-color: #22c55e; box-shadow: 0 0 8px #22c55e; }
+        .status-offline { background-color: #94a3b8; }
+
+        .card-offline { opacity: 0.6; filter: grayscale(0.5); cursor: not-allowed !important; pointer-events: none; }
+
+        /* Toggle Switch Style */
+        .switch { position: relative; display: inline-block; width: 44px; height: 22px; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #cbd5e1; transition: .4s; border-radius: 34px; }
+        .slider:before { position: absolute; content: ""; height: 16px; width: 16px; left: 3px; bottom: 3px; background-color: white; transition: .4s; border-radius: 50%; }
+        input:checked + .slider { background-color: #22c55e; }
+        input:checked + .slider:before { transform: translateX(22px); }
+    </style>
+</head>
+<body>
+
+    <!-- HALAMAN LOGIN -->
+    <div id="loginPage" class="page active">
+        <div class="w-full md:w-[450px] bg-white p-10 flex flex-col justify-center border-r shadow-2xl z-20">
+            <div class="mb-8 text-left">
+                <div class="flex items-center gap-3 mb-2">
+                    <div class="w-10 h-10 bg-blue-600 rounded-lg flex items-center justify-center text-white shadow-lg">
+                        <i class="fas fa-shield-halved text-xl"></i>
+                    </div>
+                    <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight italic uppercase">SiKON SPI</h1>
+                </div>
+                <p class="text-blue-600 font-bold text-xs uppercase tracking-[0.2em] mb-6 ml-1">Sistem Konsultasi</p>
+                <h2 class="text-xl font-bold text-slate-800">Selamat Datang</h2>
+                <p class="text-slate-500 text-sm">Silakan masuk untuk memulai konsultasi.</p>
+            </div>
+
+            <div class="flex p-1 bg-slate-100 rounded-xl mb-6">
+                <button onclick="setRole('auditee')" id="roleBtnAuditee" class="flex-1 py-2 text-sm font-bold rounded-lg transition bg-white shadow-sm text-blue-600">Auditee</button>
+                <button onclick="setRole('auditor')" id="roleBtnAuditor" class="flex-1 py-2 text-sm font-bold rounded-lg transition text-slate-500">Auditor</button>
+            </div>
+
+            <div class="space-y-4">
+                <div id="auditorSelectWrapper" class="hidden relative">
+                    <label class="block text-[11px] font-bold text-slate-500 mb-1.5 uppercase tracking-wider">Nama Auditor</label>
+                    <div class="relative">
+                        <select id="auditorSelect" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500 text-sm transition appearance-none cursor-pointer">
+                            <option value="">Pilih Nama Auditor</option>
+                            <option value="Nurwandi">Nurwandi</option>
+                            <option value="Ratno">Ratno</option>
+                            <option value="Adi">Adi</option>
+                            <option value="Dedi">Dedi</option>
+                            <option value="Mega">Mega</option>
+                        </select>
+                        <div class="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400">
+                            <i class="fas fa-chevron-down text-xs"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="deptWrapper">
+                    <label class="block text-[11px] font-bold text-slate-500 mb-1.5 uppercase tracking-wider">Departemen / Unit Kerja</label>
+                    <input type="text" id="deptInput" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500 text-sm transition" placeholder="Contoh: Keuangan">
+                </div>
+                
+                <div id="auditeeNameWrapper">
+                    <label class="block text-[11px] font-bold text-slate-500 mb-1.5 uppercase tracking-wider">Nama Lengkap</label>
+                    <input type="text" id="nameInput" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500 text-sm transition" placeholder="Masukkan nama anda">
+                </div>
+                
+                <div id="passwordWrapper" class="hidden">
+                    <label class="block text-[11px] font-bold text-slate-500 mb-1.5 uppercase tracking-wider">Password Auditor</label>
+                    <input type="password" id="passInput" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500 text-sm transition" placeholder="••••••••">
+                </div>
+
+                <div id="anonWrapper" class="pt-2">
+                    <label class="checkbox-container">
+                        <input type="checkbox" id="anonCheck" onchange="toggleAnon()">
+                        <span class="checkmark"></span>
+                        <span class="text-xs font-medium text-slate-600">Kirim sebagai Anonim (Identitas disembunyikan)</span>
+                    </label>
+                </div>
+
+                <button onclick="handleLogin()" class="w-full bg-blue-600 text-white py-4 rounded-xl font-bold hover:bg-blue-700 shadow-lg shadow-blue-200 transition active:scale-[0.98] mt-4">Masuk</button>
+            </div>
+        </div>
+
+        <div class="hidden md:flex flex-1 bg-slate-900 items-center justify-center p-20 relative overflow-hidden">
+            <div class="absolute top-0 right-0 w-96 h-96 bg-blue-600/10 rounded-full blur-3xl -mr-20 -mt-20"></div>
+            <div class="relative z-10 max-w-lg">
+                <h2 class="text-4xl font-extrabold text-white mb-6 leading-tight">Solusi Konsultasi Audit Digital <span class="text-blue-500">Tanpa Hambatan.</span></h2>
+            </div>
+        </div>
+    </div>
+
+    <!-- TATA LETAK APLIKASI UTAMA -->
+    <div id="mainApp" class="page">
+        <aside class="sidebar">
+            <div class="p-6 mb-4">
+                <div class="flex items-center gap-3 text-white font-bold text-xl italic">
+                    <div class="w-8 h-8 bg-blue-600 rounded flex items-center justify-center text-sm">
+                        <i class="fas fa-shield-halved"></i>
+                    </div>
+                    <span>SiKON</span>
+                </div>
+            </div>
+            <nav class="flex-1">
+                <div onclick="showTab('dashboard')" id="nav-dashboard" class="nav-link active"><i class="fas fa-home w-5"></i><span>Dashboard</span></div>
+                <div onclick="showTab('konsultasi')" id="nav-konsultasi" class="nav-link"><i class="fas fa-comments w-5"></i><span id="navTextKonsultasi">Tanya Auditor</span></div>
+                <div id="nav-auditee-list" onclick="showTab('auditee-list')" class="nav-link hidden"><i class="fas fa-users w-5"></i><span>Daftar Auditee</span></div>
+                <div onclick="showTab('status')" id="nav-status" class="nav-link"><i class="fas fa-tasks w-5"></i><span>Status Audit</span></div>
+                <div id="nav-profile" onclick="showTab('profile')" class="nav-link hidden"><i class="fas fa-user-gear w-5"></i><span>Pengaturan Profil</span></div>
+            </nav>
+            <div class="p-4 border-t border-slate-800">
+                <div onclick="location.reload()" class="flex items-center gap-3 p-3 text-red-400 hover:bg-red-500/10 rounded-xl cursor-pointer transition font-bold text-sm">
+                    <i class="fas fa-power-off"></i><span>Keluar</span>
+                </div>
+            </div>
+        </aside>
+
+        <div class="main-container">
+            <header class="h-16 bg-white border-b px-8 flex items-center justify-between">
+                <div><h2 id="tabTitle" class="font-bold text-slate-800">Dashboard</h2></div>
+                <div class="flex items-center gap-6">
+                    <!-- Status Toggle (Hanya Auditor) -->
+                    <div id="auditorStatusToggle" class="hidden flex items-center gap-3 bg-slate-50 px-4 py-2 rounded-xl border border-slate-200">
+                        <div class="text-right">
+                            <p id="toggleStatusLabel" class="text-[9px] font-bold uppercase text-slate-500">Status Saya</p>
+                            <p id="toggleStatusText" class="text-[11px] font-extrabold text-slate-900">Online</p>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="statusCheckbox" checked onchange="toggleMyStatus()">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                    
+                    <div class="flex items-center gap-4">
+                        <div class="text-right">
+                            <p id="userDisplay" class="text-sm font-bold text-slate-900"></p>
+                            <p id="roleDisplay" class="text-[10px] text-blue-600 font-bold uppercase tracking-wider"></p>
+                        </div>
+                        <div class="w-10 h-10 bg-slate-100 rounded-full flex items-center justify-center border text-slate-400">
+                            <i class="fas fa-user"></i>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <div class="content-area">
+                <!-- Konten Dashboard Auditee -->
+                <div id="dashboard-auditee" class="hidden space-y-8">
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <div class="card p-6 bg-gradient-to-br from-blue-600 to-blue-700 text-white shadow-lg shadow-blue-200 relative overflow-hidden">
+                            <i class="fas fa-shield-halved absolute -right-4 -bottom-4 text-8xl text-white/10"></i>
+                            <p class="text-blue-100 text-[10px] font-bold uppercase mb-1">Total Konsultasi</p>
+                            <h3 id="statTotalAuditee" class="text-3xl font-bold">0</h3>
+                        </div>
+                        <div class="card p-6 border-t-4 border-green-500">
+                            <p class="text-slate-400 text-[10px] font-bold uppercase mb-1 text-green-600">Selesai</p>
+                            <h3 id="statSelesaiAuditee" class="text-3xl font-bold">0</h3>
+                        </div>
+                        <div class="card p-6 border-t-4 border-amber-500">
+                            <p class="text-slate-400 text-[10px] font-bold uppercase mb-1 text-amber-600">Perlu Tindak Lanjut</p>
+                            <h3 id="statActionAuditee" class="text-3xl font-bold">0</h3>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <div class="p-5 border-b bg-slate-50 rounded-t-2xl font-bold text-sm text-slate-700 flex items-center justify-between">
+                            <div class="flex items-center gap-2">
+                                <i class="fas fa-user-tie text-blue-500"></i> Pilih Auditor SPI
+                            </div>
+                        </div>
+                        <div id="auditorGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 p-6"></div>
+                    </div>
+                </div>
+
+                <!-- Konten Dashboard Auditor -->
+                <div id="dashboard-auditor" class="hidden space-y-8">
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <div class="card p-6 border-l-4 border-blue-600 shadow-sm">
+                            <p class="text-slate-400 text-[10px] font-bold uppercase mb-1">Tiket Masuk</p>
+                            <h3 id="statTotalAuditor" class="text-3xl font-bold">0</h3>
+                        </div>
+                        <div class="card p-6 border-l-4 border-green-600 shadow-sm">
+                            <p class="text-slate-400 text-[10px] font-bold uppercase mb-1">Sudah Dijawab</p>
+                            <h3 id="statSelesaiAuditor" class="text-3xl font-bold">0</h3>
+                        </div>
+                        <div class="card p-6 border-l-4 border-amber-600 shadow-sm">
+                            <p class="text-slate-400 text-[10px] font-bold uppercase mb-1 text-amber-600">Kasus Aktif</p>
+                            <h3 id="statOpenAuditor" class="text-3xl font-bold text-amber-600">0</h3>
+                        </div>
+                    </div>
+                    <div class="card overflow-hidden">
+                        <div class="p-5 border-b font-bold text-slate-800 text-sm flex items-center gap-2 bg-slate-50">
+                            <i class="fas fa-list-ul text-blue-500"></i> Antrian Pertanyaan Auditee
+                        </div>
+                        <table class="w-full text-left text-sm">
+                            <thead class="bg-slate-50 text-[10px] uppercase text-slate-400 font-bold border-b">
+                                <tr><th class="p-4">Auditee / Unit</th><th class="p-4">Status</th><th class="p-4 text-right">Aksi</th></tr>
+                            </thead>
+                            <tbody id="auditorTableBody" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Tab Profil, Konsultasi, dll -->
+                <div id="auditee-list-tab" class="hidden space-y-6">
+                    <h3 class="text-lg font-bold text-slate-800 mb-4">Manajemen Jawaban Auditee</h3>
+                    <div class="card overflow-hidden">
+                        <table class="w-full text-left text-sm">
+                            <thead class="bg-slate-50 text-[10px] uppercase text-slate-400 font-bold border-b">
+                                <tr><th class="p-4">Nama Auditee</th><th class="p-4">Unit Kerja</th><th class="p-4">Status Audit</th><th class="p-4 text-right">Tindakan</th></tr>
+                            </thead>
+                            <tbody id="auditeeManagementBody" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div id="konsultasi-tab" class="hidden h-full flex flex-col">
+                    <div class="flex-1 flex gap-6 overflow-hidden">
+                        <div class="w-72 bg-white rounded-2xl border flex flex-col overflow-hidden">
+                            <div class="p-4 border-b bg-slate-50 font-bold text-[10px] text-slate-500 uppercase tracking-widest">Percakapan</div>
+                            <div id="chatSidebarList" class="flex-1 overflow-y-auto"></div>
+                        </div>
+                        <div class="flex-1 bg-white rounded-2xl border flex flex-col overflow-hidden shadow-sm">
+                            <div id="chatHeader" class="px-6 py-4 border-b flex justify-between items-center hidden">
+                                <div class="flex items-center gap-3">
+                                    <div id="chatAvatar" class="w-10 h-10 rounded-full flex items-center justify-center text-white font-bold shadow-md"></div>
+                                    <div>
+                                        <h4 id="chatName" class="text-sm font-bold text-slate-800"></h4>
+                                        <div class="flex items-center gap-1.5"><span id="chatIndicator" class="status-indicator"></span><p id="chatStatusText" class="text-[9px] font-bold uppercase text-slate-500">Aktif</p></div>
+                                    </div>
+                                </div>
+                                <div id="auditorControls" class="hidden flex gap-2">
+                                    <button onclick="changeStatus('SELESAI')" class="bg-emerald-100 text-emerald-700 px-3 py-1.5 rounded-lg text-xs font-bold hover:bg-emerald-200 transition">Selesai</button>
+                                    <button onclick="changeStatus('TINDAK LANJUT')" class="bg-amber-100 text-amber-700 px-3 py-1.5 rounded-lg text-xs font-bold hover:bg-amber-200 transition">Tindak Lanjut</button>
+                                </div>
+                            </div>
+                            <div id="messagesList" class="flex-1 overflow-y-auto p-6 flex flex-col bg-slate-50/50">
+                                <div class="h-full flex flex-col items-center justify-center text-slate-300"><i class="fas fa-comments text-4xl mb-4"></i><p class="text-sm italic">Pilih chat untuk melihat diskusi</p></div>
+                            </div>
+                            <div id="chatInputArea" class="p-4 bg-white border-t hidden">
+                                <div id="attachmentPreview" class="hidden p-2 mb-2 bg-blue-50 rounded-lg flex items-center justify-between">
+                                    <div class="flex items-center gap-2 text-xs font-bold text-blue-600"><i class="fas fa-file-alt"></i><span id="fileNameLabel">File Terpilih</span></div>
+                                    <button onclick="clearAttachment()" class="text-red-500"><i class="fas fa-times"></i></button>
+                                </div>
+                                <div class="flex gap-3">
+                                    <input type="file" id="fileInput" class="hidden" onchange="handleFileSelect(this)">
+                                    <button onclick="document.getElementById('fileInput').click()" class="w-12 h-12 bg-slate-100 text-slate-500 rounded-xl hover:bg-slate-200 flex items-center justify-center transition" title="Lampirkan File"><i class="fas fa-paperclip"></i></button>
+                                    <input type="text" id="messageInput" class="flex-1 px-4 py-3 rounded-xl border bg-slate-50 outline-none focus:ring-2 focus:ring-blue-500 text-sm" placeholder="Tulis pesan anda di sini...">
+                                    <button onclick="sendMessage()" class="w-12 h-12 bg-blue-600 text-white rounded-xl shadow-lg hover:bg-blue-700 flex items-center justify-center transition active:scale-95"><i class="fas fa-paper-plane"></i></button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="profile-tab" class="hidden">
+                    <div class="max-w-2xl mx-auto space-y-6">
+                        <div class="card p-8">
+                            <div class="flex items-center gap-6 mb-8 border-b pb-8">
+                                <div id="profileBigAvatar" class="w-24 h-24 rounded-2xl flex items-center justify-center text-white text-3xl font-bold shadow-lg"></div>
+                                <div>
+                                    <h3 id="profileNameDisplay" class="text-2xl font-bold text-slate-800"></h3>
+                                    <p class="text-blue-600 font-bold text-xs uppercase tracking-widest mt-1">Auditor SPI - Aktif</p>
+                                </div>
+                            </div>
+                            <form onsubmit="event.preventDefault(); handleUpdateProfile();" class="space-y-6">
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div>
+                                        <label class="block text-[11px] font-bold text-slate-500 mb-1.5 uppercase tracking-wider">Username / Nama</label>
+                                        <input type="text" id="profileNameInput" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500 text-sm transition" readonly>
+                                    </div>
+                                    <div>
+                                        <label class="block text-[11px] font-bold text-slate-500 mb-1.5 uppercase tracking-wider">Jabatan</label>
+                                        <input type="text" value="Auditor Internal" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500 text-sm transition" readonly>
+                                    </div>
+                                </div>
+                                <div class="pt-6 border-t">
+                                    <h4 class="text-sm font-bold text-slate-700 mb-4 flex items-center gap-2">
+                                        <i class="fas fa-lock text-blue-500"></i> Ganti Password
+                                    </h4>
+                                    <div class="space-y-4">
+                                        <div>
+                                            <label class="block text-[11px] font-bold text-slate-500 mb-1.5 uppercase tracking-wider">Password Lama</label>
+                                            <input type="password" id="oldPass" class="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500 text-sm transition" placeholder="••••••••">
+                                        </div>
+                                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                            <div>
+                                                <label class="block text-[11px] font-bold text-slate-500 mb-1.5 uppercase tracking-wider">Password Baru</label>
+                                                <input type="password" id="newPass" class="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500 text-sm transition" placeholder="Minimal 8 karakter">
+                                            </div>
+                                            <div>
+                                                <label class="block text-[11px] font-bold text-slate-500 mb-1.5 uppercase tracking-wider">Konfirmasi Password</label>
+                                                <input type="password" id="confirmPass" class="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500 text-sm transition" placeholder="Ulangi password baru">
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <button type="submit" class="w-full bg-blue-600 text-white py-4 rounded-xl font-bold hover:bg-blue-700 shadow-lg shadow-blue-200 transition active:scale-[0.98]">Simpan Perubahan</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="status-tab" class="hidden">
+                    <div class="card p-12 text-center text-slate-400">
+                        <div class="w-16 h-16 bg-blue-50 text-blue-600 rounded-full flex items-center justify-center mx-auto mb-4 text-2xl"><i class="fas fa-chart-pie"></i></div>
+                        <h3 class="font-bold text-slate-800 mb-1">Monev Audit</h3>
+                        <p class="text-sm">Halaman monitoring tindak lanjut sedang dalam sinkronisasi data.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const AUDITORS = [
+            { id: 1, name: 'Nurwandi', initials: 'N', color: 'bg-blue-600', role: 'AUDITOR', isOnline: true },
+            { id: 2, name: 'Ratno', initials: 'R', color: 'bg-emerald-600', role: 'AUDITOR', isOnline: true },
+            { id: 3, name: 'Adi', initials: 'A', color: 'bg-indigo-600', role: 'AUDITOR', isOnline: true },
+            { id: 4, name: 'Dedi', initials: 'D', color: 'bg-slate-700', role: 'AUDITOR', isOnline: false },
+            { id: 5, name: 'Mega', initials: 'M', color: 'bg-rose-600', role: 'AUDITOR', isOnline: false }
+        ];
+
+        let conversations = [];
+        let currentUser = { role: 'auditee', name: '', dept: '', isAnon: false, id: null };
+        let activeConvId = null;
+        let lastManualName = '';
+        let currentFile = null;
+
+        function toggleAnon() {
+            const nameInput = document.getElementById('nameInput');
+            const isAnon = document.getElementById('anonCheck').checked;
+            if (isAnon) {
+                lastManualName = nameInput.value;
+                nameInput.value = "Anonim";
+                nameInput.readOnly = true;
+            } else {
+                nameInput.value = lastManualName === "Anonim" ? "" : lastManualName;
+                nameInput.readOnly = false;
+            }
+        }
+
+        function setRole(role) {
+            currentUser.role = role;
+            document.getElementById('roleBtnAuditee').className = `flex-1 py-2 text-sm font-bold rounded-lg transition ${role === 'auditee' ? 'bg-white shadow-sm text-blue-600' : 'text-slate-500'}`;
+            document.getElementById('roleBtnAuditor').className = `flex-1 py-2 text-sm font-bold rounded-lg transition ${role === 'auditor' ? 'bg-white shadow-sm text-blue-600' : 'text-slate-500'}`;
+            
+            const isAuditor = role === 'auditor';
+            document.getElementById('auditorSelectWrapper').classList.toggle('hidden', !isAuditor);
+            document.getElementById('passwordWrapper').classList.toggle('hidden', !isAuditor);
+            document.getElementById('deptWrapper').classList.toggle('hidden', isAuditor);
+            document.getElementById('auditeeNameWrapper').classList.toggle('hidden', isAuditor);
+            document.getElementById('anonWrapper').classList.toggle('hidden', isAuditor);
+        }
+
+        function handleLogin() {
+            const passInput = document.getElementById('passInput').value.trim();
+            
+            if (currentUser.role === 'auditor') {
+                const selectedName = document.getElementById('auditorSelect').value;
+                if (!selectedName) return alert("Silakan pilih nama Auditor.");
+                if (passInput !== "admin123") return alert("Password Auditor salah (admin123).");
+                
+                const found = AUDITORS.find(a => a.name === selectedName);
+                if (found) {
+                    currentUser.name = found.name;
+                    currentUser.id = found.id;
+                    document.getElementById('nav-auditee-list').classList.remove('hidden');
+                    document.getElementById('nav-profile').classList.remove('hidden');
+                    document.getElementById('navTextKonsultasi').innerText = "Kotak Masuk";
+                    
+                    document.getElementById('auditorStatusToggle').classList.remove('hidden');
+                    document.getElementById('statusCheckbox').checked = found.isOnline;
+                    document.getElementById('toggleStatusText').innerText = found.isOnline ? 'Online' : 'Offline';
+                    document.getElementById('toggleStatusText').className = `text-[11px] font-extrabold ${found.isOnline ? 'text-green-600' : 'text-slate-400'}`;
+                }
+            } else {
+                const nameInput = document.getElementById('nameInput').value.trim();
+                const deptInput = document.getElementById('deptInput').value.trim();
+                const isAnon = document.getElementById('anonCheck').checked;
+                if (!isAnon && !nameInput) return alert("Masukkan nama lengkap.");
+                if (!isAnon && !deptInput) return alert("Masukkan departemen.");
+                currentUser.name = isAnon ? "Anonim" : nameInput;
+                currentUser.dept = deptInput;
+                currentUser.id = 'usr_' + Date.now();
+                document.getElementById('auditorStatusToggle').classList.add('hidden');
+            }
+
+            document.getElementById('loginPage').classList.remove('active');
+            document.getElementById('mainApp').classList.add('active');
+            updateUI();
+            showTab('dashboard');
+        }
+
+        function handleUpdateProfile() {
+            const oldP = document.getElementById('oldPass').value;
+            const newP = document.getElementById('newPass').value;
+            const confP = document.getElementById('confirmPass').value;
+
+            if (!oldP) return alert("Silakan masukkan password lama.");
+            if (newP || confP) {
+                if (newP.length < 8) return alert("Password baru minimal 8 karakter.");
+                if (newP !== confP) return alert("Konfirmasi password tidak cocok.");
+            }
+            
+            alert("Profil dan password berhasil diperbarui!");
+            document.getElementById('oldPass').value = '';
+            document.getElementById('newPass').value = '';
+            document.getElementById('confirmPass').value = '';
+        }
+
+        function toggleMyStatus() {
+            const checkbox = document.getElementById('statusCheckbox');
+            const isOnline = checkbox.checked;
+            const text = document.getElementById('toggleStatusText');
+            const auditor = AUDITORS.find(a => a.id === currentUser.id);
+            if (auditor) auditor.isOnline = isOnline;
+            text.innerText = isOnline ? 'Online' : 'Offline';
+            text.className = `text-[11px] font-extrabold ${isOnline ? 'text-green-600' : 'text-slate-400'}`;
+            if (activeConvId) openChat(activeConvId);
+            refreshDashboard();
+        }
+
+        function updateUI() {
+            document.getElementById('userDisplay').innerText = currentUser.name;
+            document.getElementById('roleDisplay').innerText = currentUser.role === 'auditor' ? 'Auditor SPI' : (currentUser.dept || 'Auditee');
+        }
+
+        function showTab(tabId) {
+            document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+            const navEl = document.getElementById(`nav-${tabId}`);
+            if(navEl) navEl.classList.add('active');
+            
+            let title = tabId;
+            if (tabId === 'auditee-list') title = 'Daftar Auditee';
+            else if (tabId === 'dashboard') title = 'Dashboard';
+            else if (tabId === 'konsultasi') title = 'Konsultasi';
+            else if (tabId === 'status') title = 'Status Audit';
+            else if (tabId === 'profile') title = 'Pengaturan Profil';
+
+            document.getElementById('tabTitle').innerText = title;
+            const tabs = ['dashboard-auditee', 'dashboard-auditor', 'konsultasi-tab', 'status-tab', 'auditee-list-tab', 'profile-tab'];
+            tabs.forEach(id => {
+                const el = document.getElementById(id);
+                if(el) el.classList.add('hidden');
+            });
+
+            if (tabId === 'dashboard') {
+                const dashboardId = currentUser.role === 'auditor' ? 'dashboard-auditor' : 'dashboard-auditee';
+                document.getElementById(dashboardId).classList.remove('hidden');
+                refreshDashboard();
+            } else if (tabId === 'konsultasi') {
+                document.getElementById('konsultasi-tab').classList.remove('hidden');
+                renderChatSidebar();
+            } else if (tabId === 'auditee-list') {
+                document.getElementById('auditee-list-tab').classList.remove('hidden');
+                renderAuditeeManagement();
+            } else if (tabId === 'profile') {
+                document.getElementById('profile-tab').classList.remove('hidden');
+                renderProfileData();
+            } else if (tabId === 'status') {
+                document.getElementById('status-tab').classList.remove('hidden');
+            }
+        }
+
+        function refreshDashboard() {
+            if (currentUser.role === 'auditee') {
+                const myConvs = conversations.filter(c => c.auditeeName === currentUser.name);
+                document.getElementById('statTotalAuditee').innerText = myConvs.length;
+                document.getElementById('statSelesaiAuditee').innerText = myConvs.filter(c => c.status === 'SELESAI').length;
+                document.getElementById('statActionAuditee').innerText = myConvs.filter(c => c.status === 'TINDAK LANJUT').length;
+                renderAuditorCards();
+            } else {
+                const myConvs = conversations.filter(c => c.auditorId === currentUser.id);
+                document.getElementById('statTotalAuditor').innerText = myConvs.length;
+                document.getElementById('statSelesaiAuditor').innerText = myConvs.filter(c => c.status === 'SELESAI').length;
+                document.getElementById('statOpenAuditor').innerText = myConvs.filter(c => c.status !== 'SELESAI').length;
+                renderAuditorTable(myConvs);
+            }
+        }
+
+        function renderAuditorCards() {
+            const grid = document.getElementById('auditorGrid');
+            if (!grid) return;
+            grid.innerHTML = '';
+            AUDITORS.forEach(a => {
+                const card = document.createElement('div');
+                card.className = `p-4 border rounded-2xl transition bg-white group flex items-center gap-4 border-slate-100 shadow-sm relative ${a.isOnline ? 'hover:border-blue-500 hover:shadow-md cursor-pointer' : 'card-offline'}`;
+                card.innerHTML = `
+                    <div class="w-12 h-12 rounded-xl ${a.color} flex items-center justify-center text-white font-bold transition shadow-md ${a.isOnline ? 'group-hover:rotate-6' : ''}">${a.initials}</div>
+                    <div class="flex-1">
+                        <div class="flex items-center gap-2">
+                            <h5 class="text-sm font-bold text-slate-800">${a.name}</h5>
+                            <span class="status-indicator ${a.isOnline ? 'status-online' : 'status-offline'}"></span>
+                        </div>
+                        <p class="text-[9px] font-bold text-blue-600 uppercase tracking-tighter">${a.role}</p>
+                    </div>
+                    <div class="text-[9px] font-bold uppercase ${a.isOnline ? 'text-green-600' : 'text-slate-400'}">${a.isOnline ? 'Online' : 'Offline'}</div>
+                `;
+                if (a.isOnline) card.onclick = () => startOrOpenConv(a.id);
+                grid.appendChild(card);
+            });
+        }
+
+        function renderAuditorTable(convs) {
+            const tbody = document.getElementById('auditorTableBody');
+            if (!tbody) return;
+            tbody.innerHTML = convs.length ? '' : '<tr><td colspan="3" class="p-8 text-center text-slate-400">Belum ada data masuk.</td></tr>';
+            convs.forEach(c => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td class="p-4"><div class="font-bold text-slate-800">${c.auditeeName}</div><div class="text-[10px] text-slate-400 font-bold uppercase">${c.auditeeDept}</div></td>
+                    <td class="p-4"><span class="status-pill ${c.status === 'SELESAI' ? 'status-done' : (c.status === 'TINDAK LANJUT' ? 'status-action' : 'status-waiting')}">${c.status}</span></td>
+                    <td class="p-4 text-right"><button onclick="activeConvId='${c.id}'; showTab('konsultasi'); openChat('${c.id}')" class="text-blue-600 font-bold text-xs hover:underline">Balas</button></td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function renderAuditeeManagement() {
+            const tbody = document.getElementById('auditeeManagementBody');
+            if (!tbody) return;
+            const myConvs = conversations.filter(c => c.auditorId === currentUser.id);
+            tbody.innerHTML = myConvs.length ? '' : '<tr><td colspan="4" class="p-12 text-center text-slate-400 italic">Belum ada auditee terdaftar.</td></tr>';
+            myConvs.forEach(c => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td class="p-4 font-bold text-slate-700">${c.auditeeName}</td>
+                    <td class="p-4 text-slate-500 font-medium">${c.auditeeDept}</td>
+                    <td class="p-4">
+                        <select onchange="updateConvStatus('${c.id}', this.value)" class="text-xs font-bold border rounded-lg px-2 py-1 bg-white outline-none">
+                            <option value="MENUNGGU" ${c.status === 'MENUNGGU' ? 'selected' : ''}>MENUNGGU</option>
+                            <option value="TINDAK LANJUT" ${c.status === 'TINDAK LANJUT' ? 'selected' : ''}>TINDAK LANJUT</option>
+                            <option value="SELESAI" ${c.status === 'SELESAI' ? 'selected' : ''}>SELESAI</option>
+                        </select>
+                    </td>
+                    <td class="p-4 text-right">
+                        <button onclick="activeConvId='${c.id}'; showTab('konsultasi'); openChat('${c.id}')" class="bg-blue-50 text-blue-600 p-2 rounded-lg hover:bg-blue-600 hover:text-white transition"><i class="fas fa-comment-dots"></i></button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function renderProfileData() {
+            if (currentUser.role !== 'auditor') return;
+            const auditorData = AUDITORS.find(a => a.id === currentUser.id);
+            if (!auditorData) return;
+            document.getElementById('profileNameDisplay').innerText = auditorData.name;
+            document.getElementById('profileNameInput').value = auditorData.name;
+            const bigAvatar = document.getElementById('profileBigAvatar');
+            bigAvatar.className = `w-24 h-24 rounded-2xl flex items-center justify-center text-white text-3xl font-bold shadow-lg ${auditorData.color}`;
+            bigAvatar.innerText = auditorData.initials;
+        }
+
+        function startOrOpenConv(auditorId) {
+            let conv = conversations.find(c => c.auditorId === auditorId && c.auditeeName === currentUser.name);
+            if (!conv) {
+                conv = { id: 'c' + Date.now(), auditeeName: currentUser.name, auditeeDept: currentUser.dept, auditorId: auditorId, status: 'MENUNGGU', messages: [] };
+                conversations.unshift(conv);
+            }
+            activeConvId = conv.id;
+            showTab('konsultasi');
+            openChat(conv.id);
+        }
+
+        function renderChatSidebar() {
+            const list = document.getElementById('chatSidebarList');
+            if (!list) return;
+            list.innerHTML = '';
+            const myConvs = currentUser.role === 'auditor' ? conversations.filter(c => c.auditorId === currentUser.id) : conversations.filter(c => c.auditeeName === currentUser.name);
+            myConvs.forEach(c => {
+                const aud = AUDITORS.find(a => a.id === c.auditorId);
+                const isActive = activeConvId === c.id;
+                const div = document.createElement('div');
+                div.className = `p-4 border-b cursor-pointer transition ${isActive ? 'bg-blue-50 border-l-4 border-l-blue-600' : 'hover:bg-slate-50'}`;
+                div.innerHTML = `
+                    <div class="flex gap-3">
+                        <div class="w-8 h-8 rounded-lg ${currentUser.role === 'auditor' ? 'bg-slate-200 text-slate-600' : aud.color + ' text-white'} flex items-center justify-center text-[10px] font-bold">
+                            ${currentUser.role === 'auditor' ? c.auditeeName[0] : aud.initials}
+                        </div>
+                        <div class="min-w-0 flex-1">
+                            <h5 class="text-xs font-bold text-slate-800 truncate">${currentUser.role === 'auditor' ? c.auditeeName : aud.name}</h5>
+                            <p class="text-[9px] text-slate-400 font-bold uppercase">${c.status}</p>
+                        </div>
+                    </div>
+                `;
+                div.onclick = () => openChat(c.id);
+                list.appendChild(div);
+            });
+        }
+
+        function openChat(id) {
+            activeConvId = id;
+            const conv = conversations.find(c => c.id === id);
+            if (!conv) return;
+            const aud = AUDITORS.find(a => a.id === conv.auditorId);
+            document.getElementById('chatHeader').classList.remove('hidden');
+            document.getElementById('chatInputArea').classList.remove('hidden');
+            const avatar = document.getElementById('chatAvatar');
+            avatar.className = `w-10 h-10 rounded-xl flex items-center justify-center text-white font-bold shadow-md ${currentUser.role === 'auditor' ? 'bg-slate-300 text-slate-600' : aud.color}`;
+            avatar.innerText = currentUser.role === 'auditor' ? conv.auditeeName[0] : aud.initials;
+            document.getElementById('chatName').innerText = currentUser.role === 'auditor' ? conv.auditeeName : aud.name;
+            const statusInd = document.getElementById('chatIndicator');
+            statusInd.className = `status-indicator ${aud.isOnline ? 'status-online' : 'status-offline'}`;
+            document.getElementById('chatStatusText').innerText = aud.isOnline ? 'Aktif' : 'Offline';
+            if(currentUser.role === 'auditor') document.getElementById('auditorControls').classList.remove('hidden');
+            else document.getElementById('auditorControls').classList.add('hidden');
+            renderMessages();
+            renderChatSidebar();
+        }
+
+        function sendMessage() {
+            const inp = document.getElementById('messageInput');
+            const val = inp.value.trim();
+            if (!val && !currentFile) return;
+            const conv = conversations.find(c => c.id === activeConvId);
+            conv.messages.push({
+                sender: currentUser.role === 'auditor' ? 'auditor' : 'user',
+                text: val,
+                time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+                file: currentFile ? { name: currentFile.name, size: (currentFile.size / 1024).toFixed(1) + ' KB' } : null
+            });
+            inp.value = '';
+            clearAttachment();
+            renderMessages();
+        }
+
+        function renderMessages() {
+            const container = document.getElementById('messagesList');
+            if (!container) return;
+            container.innerHTML = '';
+            const conv = conversations.find(c => c.id === activeConvId);
+            conv.messages.forEach(m => {
+                const isMe = (currentUser.role === 'auditor' && m.sender === 'auditor') || (currentUser.role === 'auditee' && m.sender === 'user');
+                const bubble = document.createElement('div');
+                bubble.className = `chat-bubble ${isMe ? 'chat-right' : 'chat-left shadow-sm'}`;
+                bubble.innerHTML = `${m.text ? `<p>${m.text}</p>` : ''}<div class="text-[8px] mt-1 opacity-50 text-right">${m.time}</div>`;
+                container.appendChild(bubble);
+            });
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function handleFileSelect(input) {
+            if (input.files && input.files[0]) {
+                currentFile = input.files[0];
+                document.getElementById('fileNameLabel').innerText = currentFile.name;
+                document.getElementById('attachmentPreview').classList.remove('hidden');
+            }
+        }
+
+        function clearAttachment() {
+            currentFile = null;
+            document.getElementById('attachmentPreview').classList.add('hidden');
+        }
+
+        function updateConvStatus(id, newStatus) {
+            const conv = conversations.find(c => c.id === id);
+            if(conv) { conv.status = newStatus; refreshDashboard(); }
+        }
+
+        function changeStatus(s) {
+            const conv = conversations.find(c => c.id === activeConvId);
+            conv.status = s;
+            renderChatSidebar();
+            refreshDashboard();
+        }
+
+        document.getElementById('messageInput').addEventListener('keypress', e => e.key === 'Enter' && sendMessage());
+    </script>
+</body>
+</html>

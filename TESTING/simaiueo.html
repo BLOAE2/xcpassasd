@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SIMA - Dashboard Modern</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Plus Jakarta Sans', 'sans-serif'] },
+                    colors: {
+                        sima: {
+                            dark: '#1F2A7C',    // Biru Tua
+                            primary: '#2F6BFF', // Biru Elektrik
+                            accent: '#B66CFF',  // Ungu Lembut
+                            bg: '#F8FAFC'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .dashboard-bg { 
+            background: linear-gradient(135deg, #f1f5f9 0%, #e2e8f0 100%); 
+            min-height: 100vh;
+        }
+        
+        .login-mesh-bg {
+            background-color: #1F2A7C;
+            background-image: 
+                radial-gradient(at 0% 0%, hsla(221, 100%, 59%, 0.4) 0px, transparent 50%),
+                radial-gradient(at 100% 0%, hsla(263, 100%, 71%, 0.4) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, hsla(221, 100%, 59%, 0.2) 0px, transparent 50%),
+                radial-gradient(at 0% 100%, hsla(263, 100%, 71%, 0.2) 0px, transparent 50%);
+            background-attachment: fixed;
+        }
+
+        .sidebar-gradient { background: linear-gradient(180deg, #1F2A7C 0%, #151D56 100%); }
+        .submenu { max-height: 0; overflow: hidden; transition: max-height 0.5s cubic-bezier(0.4, 0, 0.2, 1); }
+        .submenu.active { max-height: 2000px; }
+        
+        .glass-login-card { 
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 2.5rem;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+        }
+
+        .glass-card { 
+            background: rgba(255, 255, 255, 0.8); 
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.5); 
+            border-radius: 1.5rem; 
+            transition: all 0.3s ease; 
+        }
+        .glass-card:hover { 
+            transform: translateY(-4px); 
+            box-shadow: 0 20px 25px -5px rgba(0,0,0,0.05);
+            background: rgba(255, 255, 255, 1);
+        }
+        
+        .custom-scrollbar::-webkit-scrollbar { width: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 10px; }
+        
+        .nav-item-active { background: rgba(255,255,255,0.1); color: white !important; font-weight: 700; border-left: 4px solid #B66CFF; }
+        .submenu-item-active { color: #B66CFF !important; font-weight: 800; background: rgba(255, 255, 255, 0.05); }
+        
+        .btn-primary-gradient { 
+            background: linear-gradient(90deg, #2F6BFF 0%, #B66CFF 100%); 
+            transition: all 0.3s ease;
+        }
+        .btn-primary-gradient:hover { 
+            opacity: 0.95;
+            box-shadow: 0 10px 15px -3px rgba(47, 107, 255, 0.3);
+        }
+
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+            100% { transform: translateY(0px); }
+        }
+        .float-anim { animation: float 4s ease-in-out infinite; }
+
+        .clock-container {
+            background: rgba(31, 42, 124, 0.05);
+            border-radius: 1rem;
+            padding: 0.5rem 1rem;
+            border: 1px solid rgba(31, 42, 124, 0.1);
+        }
+
+        /* Notifikasi Styles */
+        #notification-container {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            z-index: 9999;
+            pointer-events: none;
+        }
+        .toast-notif {
+            pointer-events: auto;
+            transform: translateX(120%);
+            transition: transform 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            background: white;
+            padding: 1rem 1.5rem;
+            border-radius: 1.25rem;
+            box-shadow: 0 15px 30px rgba(0,0,0,0.1);
+            display: flex;
+            align-items: center;
+            margin-top: 1rem;
+            min-width: 300px;
+            border-left: 5px solid #2F6BFF;
+        }
+        .toast-notif.active { transform: translateX(0); }
+        .toast-notif.logout { border-left-color: #ef4444; }
+
+        /* Sidebar Toggle Utility */
+        #main-sidebar {
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .sidebar-collapsed #main-sidebar {
+            margin-left: -320px; /* Lebar sidebar w-80 adalah 20rem atau 320px */
+        }
+    </style>
+</head>
+<body class="font-sans antialiased overflow-hidden">
+
+    <!-- Container Notifikasi -->
+    <div id="notification-container"></div>
+
+    <!-- Layar Login -->
+    <div id="login-screen" class="fixed inset-0 z-[100] flex items-center justify-center login-mesh-bg px-6">
+        <div class="max-w-md w-full glass-login-card p-10 md:p-12">
+            <div class="text-center mb-10">
+                <div class="relative w-20 h-20 mx-auto mb-6 float-anim">
+                    <svg viewBox="0 0 100 100" class="w-full h-full drop-shadow-2xl">
+                        <defs>
+                            <linearGradient id="logoGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" style="stop-color:#2F6BFF" />
+                                <stop offset="100%" style="stop-color:#B66CFF" />
+                            </linearGradient>
+                        </defs>
+                        <path d="M50 5 L85 20 V45 C85 65 70 85 50 95 C30 85 15 65 15 45 V20 L50 5Z" fill="#1F2A7C" />
+                        <circle cx="45" cy="45" r="18" stroke="url(#logoGrad)" stroke-width="8" fill="none" />
+                        <line x1="58" y1="58" x2="75" y2="75" stroke="url(#logoGrad)" stroke-width="8" stroke-linecap="round" />
+                    </svg>
+                </div>
+                <h1 class="text-4xl font-black text-sima-dark tracking-tighter italic uppercase">SIMA</h1>
+                <div class="inline-block px-3 py-1 bg-sima-primary/10 rounded-full mt-2">
+                    <p class="text-sima-primary text-[10px] font-black uppercase tracking-widest">Sistem Manajemen Audit</p>
+                </div>
+            </div>
+
+            <form onsubmit="handleLogin(event)" class="space-y-5">
+                <div class="space-y-2">
+                    <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Username</label>
+                    <input type="text" id="login-username" placeholder="Masukkan ID" required class="w-full px-6 py-4 rounded-2xl bg-slate-100/50 border border-slate-200 outline-none focus:border-sima-primary focus:bg-white font-semibold transition-all">
+                </div>
+                <div class="space-y-2">
+                    <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Password</label>
+                    <input type="password" placeholder="••••••••" required class="w-full px-6 py-4 rounded-2xl bg-slate-100/50 border border-slate-200 outline-none focus:border-sima-primary focus:bg-white font-semibold transition-all">
+                </div>
+                <div class="space-y-2">
+                    <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Role</label>
+                    <div class="relative">
+                        <select id="login-role" required class="w-full px-6 py-4 rounded-2xl bg-slate-100/50 border border-slate-200 outline-none focus:border-sima-primary focus:bg-white font-semibold transition-all appearance-none cursor-pointer">
+                            <option value="" disabled selected>Pilih Role</option>
+                            <option value="Admin">Admin</option>
+                            <option value="SPI">SPI</option>
+                            <option value="Auditee">Auditee</option>
+                            <option value="Komite">Komite</option>
+                        </select>
+                        <div class="absolute inset-y-0 right-5 flex items-center pointer-events-none text-slate-400">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M19 9l-7 7-7-7"></path></svg>
+                        </div>
+                    </div>
+                </div>
+                <button type="submit" class="w-full mt-6 py-4 btn-primary-gradient text-white rounded-2xl font-black text-lg shadow-lg active:scale-95 uppercase tracking-widest">MASUK</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Aplikasi Utama -->
+    <div id="main-app" class="hidden flex h-screen overflow-hidden">
+        
+        <!-- Sidebar -->
+        <aside id="main-sidebar" class="w-80 sidebar-gradient h-full flex flex-col shrink-0 z-50">
+            <div class="p-6 flex items-center space-x-3 border-b border-white/10">
+                <div class="w-10 h-10 bg-white rounded-xl flex items-center justify-center font-black text-sima-dark text-xl shadow-inner">S</div>
+                <div>
+                    <h1 class="font-black text-lg text-white leading-tight uppercase tracking-widest">SIMA</h1>
+                    <p class="text-[10px] text-white/50 font-bold uppercase tracking-widest italic">Manajemen Audit</p>
+                </div>
+            </div>
+
+            <nav id="sidebar-nav" class="flex-1 overflow-y-auto custom-scrollbar p-4 space-y-1">
+                <a id="nav-dashboard" onclick="handleNav('Dashboard', this)" class="nav-item-active flex items-center px-4 py-3 rounded-xl text-white/80 cursor-pointer transition-all">
+                    <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path></svg>
+                    <span class="font-semibold text-sm">Dashboard</span>
+                </a>
+
+                <div class="pt-4 pb-2 px-4 text-[10px] font-black text-white/30 uppercase tracking-widest">Fitur Utama</div>
+                
+                <div id="group-plan">
+                    <button id="btn-plan" onclick="toggleSub('plan', this)" class="w-full flex items-center justify-between px-4 py-3 rounded-xl text-white/70 hover:bg-white/5 transition-all outline-none">
+                        <div class="flex items-center font-semibold text-sm text-left">
+                            <svg class="w-5 h-5 mr-3 opacity-60" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2"></path></svg>
+                            Perencanaan
+                        </div>
+                        <svg class="w-4 h-4 transition-transform duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M19 9l-7 7-7-7"></path></svg>
+                    </button>
+                    <div id="sub-plan" class="submenu space-y-1 px-2 mt-1">
+                        <a onclick="handleNav('Kriteria', this, 'plan')" class="block px-8 py-2 text-[12px] text-white/50 hover:text-white cursor-pointer rounded-lg">Kriteria</a>
+                        <a onclick="handleNav('STO', this, 'plan')" class="block px-8 py-2 text-[12px] text-white/50 hover:text-white cursor-pointer rounded-lg">STO</a>
+                        <a onclick="handleNav('Audit Terakhir Departemen', this, 'plan')" class="block px-8 py-2 text-[12px] text-white/50 hover:text-white cursor-pointer rounded-lg">Audit Terakhir Departemen</a>
+                        <a onclick="handleNav('Risk Coorporate Departemen', this, 'plan')" class="block px-8 py-2 text-[12px] text-white/50 hover:text-white cursor-pointer rounded-lg">Risk Coorporate Departemen</a>
+                        <a onclick="handleNav('Audit Universe Departemen', this, 'plan')" class="block px-8 py-2 text-[12px] text-white/50 hover:text-white cursor-pointer rounded-lg">Audit Universe Departemen</a>
+                        <a onclick="handleNav('Kalender', this, 'plan')" class="block px-8 py-2 text-[12px] text-white/50 hover:text-white cursor-pointer rounded-lg">Kalender</a>
+                        <a onclick="handleNav('Rekap Kalender', this, 'plan')" class="block px-8 py-2 text-[12px] text-white/50 hover:text-white cursor-pointer rounded-lg">Rekap Kalender</a>
+                        <a onclick="handleNav('Agenda Form 1', this, 'plan')" class="block px-8 py-2 text-[12px] text-white/50 hover:text-white cursor-pointer rounded-lg">Agenda Form 1</a>
+                        <a onclick="handleNav('Agenda Form 2', this, 'plan')" class="block px-8 py-2 text-[12px] text-white/50 hover:text-white cursor-pointer rounded-lg">Agenda Form 2</a>
+                        <a onclick="handleNav('Perhitungan Hari', this, 'plan')" class="block px-8 py-2 text-[12px] text-white/50 hover:text-white cursor-pointer rounded-lg">Perhitungan Hari</a>
+                        <a onclick="handleNav('PKAT', this, 'plan')" class="block px-8 py-2 text-[12px] text-white/50 hover:text-white cursor-pointer rounded-lg">PKAT</a>
+                        <a onclick="handleNav('PKNAT', this, 'plan')" class="block px-8 py-2 text-[12px] text-white/50 hover:text-white cursor-pointer rounded-lg">PKNAT</a>
+                        <a onclick="handleNav('Laporan', this, 'plan')" class="block px-8 py-2 text-[12px] text-white/50 hover:text-white cursor-pointer rounded-lg">Laporan</a>
+                    </div>
+                </div>
+
+                <div id="group-exec">
+                    <button id="btn-exec" onclick="toggleSub('exec', this)" class="w-full flex items-center justify-between px-4 py-3 rounded-xl text-white/70 hover:bg-white/5 transition-all outline-none">
+                        <div class="flex items-center font-semibold text-sm text-left">
+                            <svg class="w-5 h-5 mr-3 opacity-60" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
+                            Pelaksanaan
+                        </div>
+                        <svg class="w-4 h-4 transition-transform duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M19 9l-7 7-7-7"></path></svg>
+                    </button>
+                    <div id="sub-exec" class="submenu space-y-1 px-2 mt-1">
+                        <a onclick="handleNav('Audit Program', this, 'exec')" class="block px-8 py-2 text-[12px] text-white/50 hover:text-white cursor-pointer rounded-lg">Audit Program</a>
+                        <a onclick="handleNav('Risalah', this, 'exec')" class="block px-8 py-2 text-[12px] text-white/50 hover:text-white cursor-pointer rounded-lg">Risalah</a>
+                        <a onclick="handleNav('Kertas Kerja', this, 'exec')" class="block px-8 py-2 text-[12px] text-white/50 hover:text-white cursor-pointer rounded-lg">Kertas Kerja</a>
+                        <a onclick="handleNav('Laporan Hasil Supervisi', this, 'exec')" class="block px-8 py-2 text-[12px] text-white/50 hover:text-white cursor-pointer rounded-lg">Laporan Hasil Supervisi</a>
+                        <a onclick="handleNav('Laporan Hasil Audit', this, 'exec')" class="block px-8 py-2 text-[12px] text-white/50 hover:text-white cursor-pointer rounded-lg">Laporan Hasil Audit</a>
+                        <a onclick="handleNav('Permintaan Tanggapan Hasil Audit', this, 'exec')" class="block px-8 py-2 text-[12px] text-white/50 hover:text-white cursor-pointer rounded-lg">Permintaan Tanggapan Hasil Audit</a>
+                        <a onclick="handleNav('Permintaan Perhatian Terhadap LHP', this, 'exec')" class="block px-8 py-2 text-[12px] text-white/50 hover:text-white cursor-pointer rounded-lg">Permintaan Perhatian Terhadap LHP</a>
+                        <a onclick="handleNav('Surat Tugas', this, 'exec')" class="block px-8 py-2 text-[12px] text-white/50 hover:text-white cursor-pointer rounded-lg">Surat Tugas</a>
+                        <a onclick="handleNav('Final LHA', this, 'exec')" class="block px-8 py-2 text-[12px] text-white/50 hover:text-white cursor-pointer rounded-lg">Final LHA</a>
+                        <a onclick="handleNav('Status Pelaksanaan', this, 'exec')" class="block px-8 py-2 text-[12px] text-white/50 hover:text-white cursor-pointer rounded-lg">Status Pelaksanaan</a>
+                    </div>
+                </div>
+
+                <div id="group-tl">
+                    <button id="btn-tl" onclick="toggleSub('tl', this)" class="w-full flex items-center justify-between px-4 py-3 rounded-xl text-white/70 hover:bg-white/5 transition-all outline-none">
+                        <div class="flex items-center font-semibold text-sm text-left">
+                            <svg class="w-5 h-5 mr-3 opacity-60" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                            Tindak Lanjut
+                        </div>
+                        <svg class="w-4 h-4 transition-transform duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M19 9l-7 7-7-7"></path></svg>
+                    </button>
+                    <div id="sub-tl" class="submenu space-y-1 px-2 mt-1">
+                        <a onclick="handleNav('Daftar LHA', this, 'tl')" class="block px-8 py-2 text-[12px] text-white/50 hover:text-white cursor-pointer rounded-lg">Daftar LHA</a>
+                        <a onclick="handleNav('Input Tindak Lanjut', this, 'tl')" class="block px-8 py-2 text-[12px] text-white/50 hover:text-white cursor-pointer rounded-lg">Input Tindak Lanjut</a>
+                        <a onclick="handleNav('Upload Bukti Tindak Lanjut', this, 'tl')" class="block px-8 py-2 text-[12px] text-white/50 hover:text-white cursor-pointer rounded-lg">Upload Bukti Tindak Lanjut</a>
+                        <a onclick="handleNav('Verifikasi SPI', this, 'tl')" class="block px-8 py-2 text-[12px] text-white/50 hover:text-white cursor-pointer rounded-lg">Verifikasi SPI</a>
+                        <a onclick="handleNav('Status & Riwayat Tindak Lanjut', this, 'tl')" class="block px-8 py-2 text-[12px] text-white/50 hover:text-white cursor-pointer rounded-lg">Status & Riwayat Tindak Lanjut</a>
+                        <a onclick="handleNav('Dashboard Monitoring Tindak Lanjut', this, 'tl')" class="block px-8 py-2 text-[12px] text-white/50 hover:text-white cursor-pointer rounded-lg">Dashboard Monitoring Tindak Lanjut (Grafik)</a>
+                    </div>
+                </div>
+
+                <div class="pt-6 pb-2 px-4 text-[10px] font-black text-white/30 uppercase tracking-widest border-t border-white/5 mt-4">Sistem & Konfigurasi</div>
+
+                <a onclick="handleNav('User Management', this)" class="flex items-center px-4 py-3 rounded-xl text-white/70 hover:bg-white/5 cursor-pointer font-semibold text-sm transition-all">
+                    <svg class="w-5 h-5 mr-3 opacity-60" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
+                    User Management
+                </a>
+
+                <a onclick="handleNav('Pengaturan User', this)" class="flex items-center px-4 py-3 rounded-xl text-white/70 hover:bg-white/5 cursor-pointer font-semibold text-sm transition-all">
+                    <svg class="w-5 h-5 mr-3 opacity-60" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                    Pengaturan User
+                </a>
+            </nav>
+            
+            <div class="p-4 border-t border-white/10">
+                <button onclick="handleLogout()" class="w-full flex items-center justify-center p-3 rounded-xl bg-red-500/10 text-red-100 font-bold text-sm hover:bg-red-500 transition-all active:scale-95">
+                    LOGOUT
+                </button>
+            </div>
+        </aside>
+
+        <!-- Konten Utama -->
+        <main class="flex-1 flex flex-col overflow-hidden dashboard-bg">
+            <header class="h-20 bg-white/70 backdrop-blur-md border-b flex items-center justify-between px-6 md:px-10 sticky top-0 z-40">
+                <div class="flex items-center space-x-4">
+                    <!-- Hamburger Menu Button -->
+                    <button onclick="toggleSidebar()" class="p-2 rounded-xl hover:bg-slate-200/50 text-sima-dark transition-colors active:scale-95 focus:outline-none" title="Toggle Sidebar">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4 6h16M4 12h16M4 18h7"></path>
+                        </svg>
+                    </button>
+                    <h2 id="current-page-title" class="text-xl font-black text-sima-dark tracking-tight uppercase">DASHBOARD</h2>
+                </div>
+                
+                <div class="flex items-center space-x-6">
+                    <div class="hidden lg:flex clock-container items-center space-x-4">
+                        <div class="text-right">
+                            <p id="real-date" class="text-[10px] font-black text-slate-500 uppercase tracking-widest leading-none mb-1">-- --- ----</p>
+                            <p id="real-time" class="text-lg font-black text-sima-dark tracking-tighter tabular-nums leading-none">00:00:00</p>
+                        </div>
+                        <div class="w-px h-8 bg-slate-200"></div>
+                        <div id="real-day" class="px-2 py-1 bg-sima-primary text-white text-[10px] font-black rounded-lg uppercase tracking-widest">HARI</div>
+                    </div>
+
+                    <div class="flex items-center space-x-3">
+                        <div class="text-right hidden sm:block">
+                            <p id="display-username" class="text-sm font-bold text-slate-700 leading-none">User</p>
+                            <p id="display-role" class="text-[10px] text-sima-primary font-black uppercase mt-1">Role</p>
+                        </div>
+                        <img id="user-avatar" src="https://ui-avatars.com/api/?name=User&background=1F2A7C&color=fff" class="w-10 h-10 rounded-xl shadow-md" alt="Avatar">
+                    </div>
+                </div>
+            </header>
+
+            <div id="main-content-view" class="p-8 overflow-y-auto custom-scrollbar flex-1">
+                <div id="dashboard-view" class="space-y-8">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                        <div class="glass-card p-6 border-b-4 border-b-sima-primary">
+                            <h3 class="text-slate-500 text-[10px] font-bold uppercase mb-1">Total Audit</h3>
+                            <p class="text-3xl font-black text-sima-dark">42</p>
+                        </div>
+                        <div class="glass-card p-6 border-b-4 border-b-sima-accent">
+                            <h3 class="text-slate-500 text-[10px] font-bold uppercase mb-1">Berjalan</h3>
+                            <p class="text-3xl font-black text-sima-dark">12</p>
+                        </div>
+                        <div class="glass-card p-6 border-b-4 border-b-sima-primary">
+                            <h3 class="text-slate-500 text-[10px] font-bold uppercase mb-1">Temuan</h3>
+                            <p class="text-3xl font-black text-sima-dark">156</p>
+                        </div>
+                        <div class="glass-card p-6 border-b-4 border-b-sima-accent">
+                            <h3 class="text-slate-500 text-[10px] font-bold uppercase mb-1">Selesai TL</h3>
+                            <p class="text-3xl font-black text-sima-dark">89%</p>
+                        </div>
+                    </div>
+                    <div class="glass-card p-8">
+                        <h4 class="text-lg font-black text-sima-dark mb-6">Analisis Progres Audit 2024</h4>
+                        <div class="h-72"><canvas id="auditChart"></canvas></div>
+                    </div>
+                </div>
+
+                <div id="module-placeholder" class="hidden h-full flex items-center justify-center">
+                    <div class="text-center glass-card p-12 rounded-[3rem] shadow-sm max-w-sm w-full">
+                        <div class="w-24 h-24 bg-white/50 rounded-3xl flex items-center justify-center mx-auto mb-6">
+                            <svg class="w-12 h-12 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path></svg>
+                        </div>
+                        <h3 class="text-xl font-black text-sima-dark" id="placeholder-title">Nama Fitur</h3>
+                        <p class="text-slate-500 mt-2 text-sm font-medium">Halaman ini sedang dalam tahap pengembangan modul.</p>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // Toggle Sidebar Function
+        function toggleSidebar() {
+            document.body.classList.toggle('sidebar-collapsed');
+        }
+
+        // Sistem Notifikasi
+        function showNotification(message, type = 'login') {
+            const container = document.getElementById('notification-container');
+            const toast = document.createElement('div');
+            toast.className = `toast-notif ${type === 'logout' ? 'logout' : ''}`;
+            
+            const icon = type === 'login' 
+                ? `<div class="w-10 h-10 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center mr-4"><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg></div>`
+                : `<div class="w-10 h-10 bg-red-100 text-red-600 rounded-full flex items-center justify-center mr-4"><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg></div>`;
+
+            toast.innerHTML = `
+                ${icon}
+                <div>
+                    <h4 class="font-black text-sima-dark text-sm uppercase tracking-tight">${type === 'login' ? 'Login Berhasil' : 'Logout Berhasil'}</h4>
+                    <p class="text-slate-500 text-xs font-semibold">${message}</p>
+                </div>
+            `;
+
+            container.appendChild(toast);
+            
+            // Animasi masuk
+            setTimeout(() => toast.classList.add('active'), 100);
+            
+            // Hapus otomatis
+            setTimeout(() => {
+                toast.classList.remove('active');
+                setTimeout(() => toast.remove(), 500);
+            }, 4000);
+        }
+
+        // Fungsi Jam Realtime
+        function startRealTime() {
+            function update() {
+                const now = new Date();
+                const days = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+                const months = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+                
+                const dayEl = document.getElementById('real-day');
+                const dateEl = document.getElementById('real-date');
+                const timeEl = document.getElementById('real-time');
+
+                if(dayEl) dayEl.textContent = days[now.getDay()];
+                if(dateEl) dateEl.textContent = `${now.getDate().toString().padStart(2, '0')} ${months[now.getMonth()]} ${now.getFullYear()}`;
+                if(timeEl) timeEl.textContent = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}:${now.getSeconds().toString().padStart(2, '0')}`;
+            }
+            setInterval(update, 1000);
+            update();
+        }
+
+        function handleLogin(e) {
+            e.preventDefault();
+            const user = document.getElementById('login-username').value;
+            const role = document.getElementById('login-role').value;
+            
+            document.getElementById('display-username').innerText = user;
+            document.getElementById('display-role').innerText = role;
+            document.getElementById('user-avatar').src = `https://ui-avatars.com/api/?name=${user}&background=1F2A7C&color=fff`;
+            
+            document.getElementById('login-screen').classList.add('hidden');
+            document.getElementById('main-app').classList.remove('hidden');
+            
+            initChart();
+            startRealTime();
+            showNotification(`Selamat datang kembali, ${user}!`);
+        }
+
+        function handleLogout() {
+            showNotification('Sesi telah diakhiri. Mengalihkan...', 'logout');
+            setTimeout(() => {
+                location.reload();
+            }, 1500);
+        }
+
+        function toggleSub(id, btn) {
+            const menu = document.getElementById('sub-' + id);
+            const icon = btn.querySelector('svg:last-child');
+            const isActive = menu.classList.contains('active');
+            
+            document.querySelectorAll('.submenu').forEach(sm => sm.classList.remove('active'));
+            document.querySelectorAll('nav button svg:last-child').forEach(s => s.style.transform = 'rotate(0deg)');
+            document.querySelectorAll('nav button').forEach(b => b.classList.remove('nav-item-active'));
+            document.querySelectorAll('nav > a').forEach(a => a.classList.remove('nav-item-active'));
+
+            if (!isActive) {
+                menu.classList.add('active');
+                icon.style.transform = 'rotate(180deg)';
+                btn.classList.add('nav-item-active');
+            }
+        }
+
+        function handleNav(title, el, groupId = null) {
+            document.getElementById('current-page-title').innerText = title;
+            document.querySelectorAll('.nav-item-active, .submenu-item-active').forEach(i => i.classList.remove('nav-item-active', 'submenu-item-active'));
+            
+            if (groupId) {
+                el.classList.add('submenu-item-active');
+                document.getElementById('btn-' + groupId).classList.add('nav-item-active');
+            } else {
+                el.classList.add('nav-item-active');
+                document.querySelectorAll('.submenu').forEach(sm => sm.classList.remove('active'));
+                document.querySelectorAll('nav button svg:last-child').forEach(s => s.style.transform = 'rotate(0deg)');
+            }
+
+            const dashView = document.getElementById('dashboard-view');
+            const placeholder = document.getElementById('module-placeholder');
+            if (title === 'Dashboard') {
+                dashView.classList.remove('hidden');
+                placeholder.classList.add('hidden');
+            } else {
+                dashView.classList.add('hidden');
+                placeholder.classList.remove('hidden');
+                document.getElementById('placeholder-title').innerText = title;
+            }
+        }
+
+        function initChart() {
+            const ctx = document.getElementById('auditChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun'],
+                    datasets: [{
+                        label: 'Audit Selesai',
+                        data: [4, 7, 5, 8, 6, 9],
+                        borderColor: '#2F6BFF',
+                        backgroundColor: 'rgba(47, 107, 255, 0.05)',
+                        borderWidth: 4,
+                        pointBackgroundColor: '#B66CFF',
+                        pointBorderColor: '#fff',
+                        pointBorderWidth: 3,
+                        pointRadius: 6,
+                        fill: true, tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: { 
+                        y: { 
+                            beginAtZero: true, 
+                            grid: { color: 'rgba(0,0,0,0.05)', drawBorder: false },
+                            ticks: { font: { weight: 'bold' } }
+                        },
+                        x: { grid: { display: false } }
+                    }
+                }
+            });
+        }
+    </script>
+</body>
+</html>

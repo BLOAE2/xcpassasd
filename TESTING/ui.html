@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Audit Internal</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 10px;
+        }
+        .sidebar-active {
+            background: rgba(255, 255, 255, 0.2);
+            border-left: 4px solid white;
+        }
+        .submenu {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease-out;
+        }
+        .submenu.active {
+            max-height: 1000px;
+            transition: max-height 0.5s ease-in;
+        }
+        .rotate-180 {
+            transform: rotate(180deg);
+            transition: transform 0.3s;
+        }
+        .table-container {
+            overflow-x: auto;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        th {
+            background: rgba(255, 255, 255, 0.05);
+            text-align: left;
+            padding: 12px 16px;
+            color: white;
+            font-weight: 600;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            white-space: nowrap;
+        }
+        td {
+            padding: 12px 16px;
+            color: #e2e8f0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        tr:hover {
+            background: rgba(255, 255, 255, 0.03);
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-violet-600 via-purple-600 to-indigo-700">
+    <div class="flex h-screen overflow-hidden">
+        <!-- Sidebar -->
+        <div class="w-80 bg-white/10 backdrop-blur-lg border-r border-white/20 overflow-y-auto custom-scrollbar">
+            <!-- Header -->
+            <div class="p-6 border-b border-white/20">
+                <div class="flex items-center gap-3 mb-2">
+                    <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                    </svg>
+                    <h1 class="text-xl font-bold text-white">Sistem Audit Internal</h1>
+                </div>
+                <p class="text-purple-200 text-sm">Management & Monitoring</p>
+            </div>
+
+            <!-- Navigation Menu -->
+            <nav class="p-4">
+                <!-- Dashboard -->
+                <button onclick="selectMenu('dashboard')" class="sidebar-item w-full text-left px-4 py-3 rounded-lg text-white hover:bg-white/10 transition-all flex items-center gap-3 mb-2 sidebar-active" data-menu="dashboard">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path>
+                    </svg>
+                    <span class="font-semibold">Dashboard</span>
+                </button>
+
+                <!-- Perencanaan -->
+                <div class="mb-2">
+                    <button onclick="toggleSubmenu('perencanaan')" class="w-full text-left px-4 py-3 rounded-lg text-white hover:bg-white/10 transition-all flex items-center justify-between">
+                        <div class="flex items-center gap-3">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
+                            </svg>
+                            <span class="font-semibold">Perencanaan</span>
+                        </div>
+                        <svg class="w-4 h-4 transition-transform" id="arrow-perencanaan" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                        </svg>
+                    </button>
+                    <div id="submenu-perencanaan" class="submenu pl-4">
+                        <button onclick="selectMenu('kriteria')" class="sidebar-item w-full text-left px-4 py-2 rounded-lg text-purple-200 hover:bg-white/10 hover:text-white transition-all text-sm mb-1" data-menu="kriteria">Kriteria</button>
+                        <button onclick="selectMenu('sto')" class="sidebar-item w-full text-left px-4 py-2 rounded-lg text-purple-200 hover:bg-white/10 hover:text-white transition-all text-sm mb-1" data-menu="sto">STO</button>
+                        <button onclick="selectMenu('audit-terakhir')" class="sidebar-item w-full text-left px-4 py-2 rounded-lg text-purple-200 hover:bg-white/10 hover:text-white transition-all text-sm mb-1" data-menu="audit-terakhir">Audit Terakhir Departemen</button>
+                        <button onclick="selectMenu('risk-corporate')" class="sidebar-item w-full text-left px-4 py-2 rounded-lg text-purple-200 hover:bg-white/10 hover:text-white transition-all text-sm mb-1" data-menu="risk-corporate">Risk Corporate Departemen</button>
+                        <button onclick="selectMenu('audit-universe')" class="sidebar-item w-full text-left px-4 py-2 rounded-lg text-purple-200 hover:bg-white/10 hover:text-white transition-all text-sm mb-1" data-menu="audit-universe">Audit Universe Departemen</button>
+                        <button onclick="selectMenu('kalender')" class="sidebar-item w-full text-left px-4 py-2 rounded-lg text-purple-200 hover:bg-white/10 hover:text-white transition-all text-sm mb-1" data-menu="kalender">Kalender</button>
+                        <button onclick="selectMenu('rekap-kalender')" class="sidebar-item w-full text-left px-4 py-2 rounded-lg text-purple-200 hover:bg-white/10 hover:text-white transition-all text-sm mb-1" data-menu="rekap-kalender">Rekap Kalender</button>
+                        <button onclick="selectMenu('agenda-form1')" class="sidebar-item w-full text-left px-4 py-2 rounded-lg text-purple-200 hover:bg-white/10 hover:text-white transition-all text-sm mb-1" data-menu="agenda-form1">Agenda Form 1</button>
+                        <button onclick="selectMenu('agenda-form2')" class="sidebar-item w-full text-left px-4 py-2 rounded-lg text-purple-200 hover:bg-white/10 hover:text-white transition-all text-sm mb-1" data-menu="agenda-form2">Agenda Form 2</button>
+                        <button onclick="selectMenu('perhitungan-hari')" class="sidebar-item w-full text-left px-4 py-2 rounded-lg text-purple-200 hover:bg-white/10 hover:text-white transition-all text-sm mb-1" data-menu="perhitungan-hari">Perhitungan Hari</button>
+                        <button onclick="selectMenu('pkat')" class="sidebar-item w-full text-left px-4 py-2 rounded-lg text-purple-200 hover:bg-white/10 hover:text-white transition-all text-sm mb-1" data-menu="pkat">PKAT</button>
+                        <button onclick="selectMenu('pknat')" class="sidebar-item w-full text-left px-4 py-2 rounded-lg text-purple-200 hover:bg-white/10 hover:text-white transition-all text-sm mb-1" data-menu="pknat">PKNAT</button>
+                        <button onclick="selectMenu('laporan-perencanaan')" class="sidebar-item w-full text-left px-4 py-2 rounded-lg text-purple-200 hover:bg-white/10 hover:text-white transition-all text-sm mb-1" data-menu="laporan-perencanaan">Laporan</button>
+                    </div>
+                </div>
+
+                <!-- Pelaksanaan -->
+                <div class="mb-2">
+                    <button onclick="toggleSubmenu('pelaksanaan')" class="w-full text-left px-4 py-3 rounded-lg text-white hover:bg-white/10 transition-all flex items-center justify-between">
+                        <div class="flex items-center gap-3">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            </svg>
+                            <span class="font-semibold">Pelaksanaan</span>
+                        </div>
+                        <svg class="w-4 h-4 transition-transform" id="arrow-pelaksanaan" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                        </svg>
+                    </button>
+                    <div id="submenu-pelaksanaan" class="submenu pl-4">
+                        <button onclick="selectMenu('audit-program')" class="sidebar-item w-full text-left px-4 py-2 rounded-lg text-purple-200 hover:bg-white/10 hover:text-white transition-all text-sm mb-1" data-menu="audit-program">Audit Program</button>
+                        <button onclick="selectMenu('risalah')" class="sidebar-item w-full text-left px-4 py-2 rounded-lg text-purple-200 hover:bg-white/10 hover:text-white transition-all text-sm mb-1" data-menu="risalah">Risalah</button>
+                        <button onclick="selectMenu('kertas-kerja')" class="sidebar-item w-full text-left px-4 py-2 rounded-lg text-purple-200 hover:bg-white/10 hover:text-white transition-all text-sm mb-1" data-menu="kertas-kerja">Kertas Kerja</button>
+                        <button onclick="selectMenu('laporan-supervisi')" class="sidebar-item w-full text-left px-4 py-2 rounded-lg text-purple-200 hover:bg-white/10 hover:text-white transition-all text-sm mb-1" data-menu="laporan-supervisi">Laporan Hasil Supervisi</button>
+                        <button onclick="selectMenu('laporan-audit')" class="sidebar-item w-full text-left px-4 py-2 rounded-lg text-purple-200 hover:bg-white/10 hover:text-white transition-all text-sm mb-1" data-menu="laporan-audit">Laporan Hasil Audit</button>
+                        <button onclick="selectMenu('permintaan-tanggapan')" class="sidebar-item w-full text-left px-4 py-2 rounded-lg text-purple-200 hover:bg-white/10 hover:text-white transition-all text-sm mb-1" data-menu="permintaan-tanggapan">Permintaan Tanggapan Hasil Audit</button>
+                        <button onclick="selectMenu('permintaan-perhatian')" class="sidebar-item w-full text-left px-4 py-2 rounded-lg text-purple-200 hover:bg-white/10 hover:text-white transition-all text-sm mb-1" data-menu="permintaan-perhatian">Permintaan Perhatian Terhadap LHP</button>
+                        <button onclick="selectMenu('surat-tugas')" class="sidebar-item w-full text-left px-4 py-2 rounded-lg text-purple-200 hover:bg-white/10 hover:text-white transition-all text-sm mb-1" data-menu="surat-tugas">Surat Tugas</button>
+                        <button onclick="selectMenu('final-lha')" class="sidebar-item w-full text-left px-4 py-2 rounded-lg text-purple-200 hover:bg-white/10 hover:text-white transition-all text-sm mb-1" data-menu="final-lha">Final LHA</button>
+                        <button onclick="selectMenu('status-pelaksanaan')" class="sidebar-item w-full text-left px-4 py-2 rounded-lg text-purple-200 hover:bg-white/10 hover:text-white transition-all text-sm mb-1" data-menu="status-pelaksanaan">Status Pelaksanaan</button>
+                    </div>
+                </div>
+
+                <!-- Tindak Lanjut -->
+                <div class="mb-2">
+                    <button onclick="toggleSubmenu('tindak-lanjut')" class="w-full text-left px-4 py-3 rounded-lg text-white hover:bg-white/10 transition-all flex items-center justify-between">
+                        <div class="flex items-center gap-3">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                            </svg>
+                            <span class="font-semibold">Tindak Lanjut</span>
+                        </div>
+                        <svg class="w-4 h-4 transition-transform" id="arrow-tindak-lanjut" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                        </svg>
+                    </button>
+                    <div id="submenu-tindak-lanjut" class="submenu pl-4">
+                        <button onclick="selectMenu('daftar-lha')" class="sidebar-item w-full text-left px-4 py-2 rounded-lg text-purple-200 hover:bg-white/10 hover:text-white transition-all text-sm mb-1" data-menu="daftar-lha">Daftar LHA</button>
+                        <button onclick="selectMenu('input-tindak-lanjut')" class="sidebar-item w-full text-left px-4 py-2 rounded-lg text-purple-200 hover:bg-white/10 hover:text-white transition-all text-sm mb-1" data-menu="input-tindak-lanjut">Input Tindak Lanjut</button>
+                        <button onclick="selectMenu('upload-bukti')" class="sidebar-item w-full text-left px-4 py-2 rounded-lg text-purple-200 hover:bg-white/10 hover:text-white transition-all text-sm mb-1" data-menu="upload-bukti">Upload Bukti Tindak Lanjut</button>
+                        <button onclick="selectMenu('verifikasi-spi')" class="sidebar-item w-full text-left px-4 py-2 rounded-lg text-purple-200 hover:bg-white/10 hover:text-white transition-all text-sm mb-1" data-menu="verifikasi-spi">Verifikasi SPI</button>
+                        <button onclick="selectMenu('status-riwayat')" class="sidebar-item w-full text-left px-4 py-2 rounded-lg text-purple-200 hover:bg-white/10 hover:text-white transition-all text-sm mb-1" data-menu="status-riwayat">Status & Riwayat Tindak Lanjut</button>
+                        <button onclick="selectMenu('dashboard-monitoring')" class="sidebar-item w-full text-left px-4 py-2 rounded-lg text-purple-200 hover:bg-white/10 hover:text-white transition-all text-sm mb-1" data-menu="dashboard-monitoring">Dashboard Monitoring Tindak Lanjut</button>
+                    </div>
+                </div>
+
+                <!-- User Management -->
+                <button onclick="selectMenu('user-management')" class="sidebar-item w-full text-left px-4 py-3 rounded-lg text-white hover:bg-white/10 transition-all flex items-center gap-3 mb-2" data-menu="user-management">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path>
+                    </svg>
+                    <span class="font-semibold">User Management</span>
+                </button>
+
+                <!-- Pengaturan -->
+                <button onclick="selectMenu('pengaturan')" class="sidebar-item w-full text-left px-4 py-3 rounded-lg text-white hover:bg-white/10 transition-all flex items-center gap-3" data-menu="pengaturan">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                    </svg>
+                    <span class="font-semibold">Pengaturan</span>
+                </button>
+            </nav>
+        </div>
+
+        <!-- Main Content -->
+        <div class="flex-1 overflow-y-auto custom-scrollbar p-6 md:p-8">
+            <!-- Header -->
+            <div class="flex items-center justify-between mb-8">
+                <div>
+                    <h2 class="text-3xl font-bold text-white mb-1" id="pageTitle">Dashboard</h2>
+                    <p class="text-purple-200" id="pageSubtitle">Selamat datang di Sistem Audit Internal</p>
+                </div>
+                <div class="flex items-center gap-3">
+                    <div class="text-right">
+                        <div class="text-white font-semibold">Admin User</div>
+                        <div class="text-purple-200 text-sm">Super Admin</div>
+                    </div>
+                    <div class="w-12 h-12 bg-gradient-to-br from-green-400 to-emerald-500 rounded-full flex items-center justify-center text-white font-bold text-lg">
+                        A
+                    </div>
+                </div>
+            </div>
+
+            <!-- Content Area -->
+            <div id="contentArea">
+                <!-- Content will be injected here via JavaScript -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const menuTitles = {
+            'dashboard': { title: 'Dashboard', subtitle: 'Selamat datang di Sistem Audit Internal' },
+            'surat-tugas': { title: 'Surat Tugas', subtitle: 'Manajemen surat tugas auditor' },
+            'risalah': { title: 'Risalah', subtitle: 'Pencatatan risalah rapat dan hasil audit lapangan' },
+        };
+
+        const generateRisalahUI = () => {
+            return `
+                <div class="space-y-6">
+                    <!-- Action Bar -->
+                    <div class="flex flex-wrap items-center justify-between gap-4">
+                        <div class="flex items-center gap-4 bg-white/10 backdrop-blur-md px-4 py-2 rounded-xl border border-white/20">
+                            <svg class="w-5 h-5 text-purple-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                            </svg>
+                            <input type="text" placeholder="Cari No. Risalah atau Agenda..." class="bg-transparent border-none text-white placeholder-purple-300 focus:ring-0 text-sm w-64">
+                        </div>
+                        <button class="bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-blue-600 hover:to-indigo-700 text-white px-6 py-2.5 rounded-xl font-bold shadow-lg transition-all flex items-center gap-2">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                            </svg>
+                            Buat Risalah Baru
+                        </button>
+                    </div>
+
+                    <!-- Table Section -->
+                    <div class="bg-white/10 backdrop-blur-lg rounded-2xl border border-white/20 overflow-hidden shadow-2xl">
+                        <div class="table-container custom-scrollbar">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>No. Risalah</th>
+                                        <th>Tanggal & Waktu</th>
+                                        <th>Agenda Rapat / Audit</th>
+                                        <th>Lokasi</th>
+                                        <th>Pimpinan Rapat</th>
+                                        <th>Peserta</th>
+                                        <th class="text-center">Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td class="font-mono text-blue-300">RS/2026/01/015</td>
+                                        <td>
+                                            <div class="text-sm">12 Jan 2026</div>
+                                            <div class="text-xs text-purple-300 italic">09:00 - 11:30 WIB</div>
+                                        </td>
+                                        <td class="max-w-xs">
+                                            <div class="font-semibold text-white truncate">Opening Meeting Audit Keuangan</div>
+                                            <div class="text-xs text-purple-200 mt-1">Pembahasan scope dan timeline audit Q1</div>
+                                        </td>
+                                        <td>Ruang Rapat A1</td>
+                                        <td>
+                                            <div class="text-sm font-medium">Bambang S.</div>
+                                            <div class="text-xs text-purple-300 italic">Ketua Tim</div>
+                                        </td>
+                                        <td>
+                                            <div class="flex -space-x-2">
+                                                <div title="Auditor" class="w-7 h-7 rounded-full bg-emerald-500 border-2 border-indigo-700 flex items-center justify-center text-[10px] font-bold">BS</div>
+                                                <div title="Auditee" class="w-7 h-7 rounded-full bg-blue-500 border-2 border-indigo-700 flex items-center justify-center text-[10px] font-bold">JD</div>
+                                                <div title="Auditee" class="w-7 h-7 rounded-full bg-purple-500 border-2 border-indigo-700 flex items-center justify-center text-[10px] font-bold">RK</div>
+                                                <div class="w-7 h-7 rounded-full bg-white/20 border-2 border-indigo-700 flex items-center justify-center text-[10px] font-bold">+5</div>
+                                            </div>
+                                        </td>
+                                        <td class="text-center">
+                                            <div class="flex items-center justify-center gap-3">
+                                                <button class="text-blue-400 hover:text-blue-200 transition" title="Cetak PDF">
+                                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path>
+                                                    </svg>
+                                                </button>
+                                                <button class="text-purple-400 hover:text-purple-200 transition" title="Edit">
+                                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+                                                    </svg>
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td class="font-mono text-blue-300">RS/2026/01/016</td>
+                                        <td>
+                                            <div class="text-sm">15 Jan 2026</div>
+                                            <div class="text-xs text-purple-300 italic">13:30 - 15:00 WIB</div>
+                                        </td>
+                                        <td class="max-w-xs">
+                                            <div class="font-semibold text-white truncate">Wawancara Lapangan Ops</div>
+                                            <div class="text-xs text-purple-200 mt-1">Konfirmasi temuan ketidaksesuaian stok</div>
+                                        </td>
+                                        <td>Gudang Sentral</td>
+                                        <td>
+                                            <div class="text-sm font-medium">Siti Nurhaliza</div>
+                                            <div class="text-xs text-purple-300 italic">Anggota Tim</div>
+                                        </td>
+                                        <td>
+                                            <div class="flex -space-x-2">
+                                                <div class="w-7 h-7 rounded-full bg-emerald-500 border-2 border-indigo-700 flex items-center justify-center text-[10px] font-bold">SN</div>
+                                                <div class="w-7 h-7 rounded-full bg-red-500 border-2 border-indigo-700 flex items-center justify-center text-[10px] font-bold">AL</div>
+                                                <div class="w-7 h-7 rounded-full bg-white/20 border-2 border-indigo-700 flex items-center justify-center text-[10px] font-bold">+2</div>
+                                            </div>
+                                        </td>
+                                        <td class="text-center">
+                                            <div class="flex items-center justify-center gap-3">
+                                                <button class="text-blue-400 hover:text-blue-200 transition"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path></svg></button>
+                                                <button class="text-purple-400 hover:text-purple-200 transition"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg></button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <!-- Pagination -->
+                        <div class="p-4 border-t border-white/10 flex items-center justify-between">
+                            <p class="text-purple-200 text-sm">Menampilkan 2 dari 8 data</p>
+                            <div class="flex gap-2">
+                                <button class="px-3 py-1 bg-white/5 border border-white/10 rounded-lg text-white hover:bg-white/10 transition">Prev</button>
+                                <button class="px-3 py-1 bg-white/20 border border-white/30 rounded-lg text-white font-bold">1</button>
+                                <button class="px-3 py-1 bg-white/5 border border-white/10 rounded-lg text-white hover:bg-white/10 transition">2</button>
+                                <button class="px-3 py-1 bg-white/5 border border-white/10 rounded-lg text-white hover:bg-white/10 transition">Next</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Information Alert -->
+                    <div class="bg-blue-500/10 border border-blue-500/20 rounded-xl p-4 flex gap-3 items-start">
+                        <svg class="w-6 h-6 text-blue-400 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                        <div>
+                            <h4 class="text-blue-300 font-semibold text-sm">Informasi Risalah</h4>
+                            <p class="text-purple-200 text-xs mt-1">Setiap risalah yang dibuat harus ditandatangani secara elektronik oleh minimal pimpinan rapat dan satu perwakilan auditee agar dapat diproses ke tahap LHA.</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        const generateSuratTugasUI = () => {
+            return `
+                <div class="space-y-6">
+                    <div class="flex flex-wrap items-center justify-between gap-4">
+                        <div class="flex items-center gap-4 bg-white/10 backdrop-blur-md px-4 py-2 rounded-xl border border-white/20">
+                            <svg class="w-5 h-5 text-purple-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                            </svg>
+                            <input type="text" placeholder="Cari No. Surat..." class="bg-transparent border-none text-white placeholder-purple-300 focus:ring-0 text-sm w-64">
+                        </div>
+                        <button class="bg-gradient-to-r from-emerald-500 to-green-600 hover:from-emerald-600 hover:to-green-700 text-white px-6 py-2.5 rounded-xl font-bold shadow-lg transition-all flex items-center gap-2">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                            </svg>
+                            Buat Surat Tugas Baru
+                        </button>
+                    </div>
+
+                    <div class="bg-white/10 backdrop-blur-lg rounded-2xl border border-white/20 overflow-hidden shadow-2xl">
+                        <div class="table-container custom-scrollbar">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>No. Surat Tugas</th>
+                                        <th>Tanggal Keluar</th>
+                                        <th>Ketua Tim</th>
+                                        <th>Departemen Tujuan</th>
+                                        <th>Masa Tugas</th>
+                                        <th>Status</th>
+                                        <th class="text-center">Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td class="font-mono text-emerald-400">ST/2026/01/001</td>
+                                        <td>05 Jan 2026</td>
+                                        <td>Bambang Sugiharto</td>
+                                        <td>Keuangan</td>
+                                        <td>15 Hari</td>
+                                        <td><span class="px-2 py-1 bg-green-500/20 text-green-300 rounded text-xs">Aktif</span></td>
+                                        <td class="text-center">
+                                            <button class="text-blue-400 hover:text-white mx-1">View</button>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        const generateDashboardUI = () => {
+            return `
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                    <div class="bg-white/10 backdrop-blur-lg rounded-2xl p-6 border border-white/20 hover:bg-white/15 transition shadow-lg">
+                        <div class="text-3xl font-bold text-white mb-1">24</div>
+                        <div class="text-purple-200 text-sm">Total Perencanaan</div>
+                    </div>
+                    <div class="bg-white/10 backdrop-blur-lg rounded-2xl p-6 border border-white/20 hover:bg-white/15 transition shadow-lg">
+                        <div class="text-3xl font-bold text-white mb-1">18</div>
+                        <div class="text-purple-200 text-sm">Audit Selesai</div>
+                    </div>
+                    <div class="bg-white/10 backdrop-blur-lg rounded-2xl p-6 border border-white/20 hover:bg-white/15 transition shadow-lg">
+                        <div class="text-3xl font-bold text-white mb-1">6</div>
+                        <div class="text-purple-200 text-sm">Sedang Berjalan</div>
+                    </div>
+                    <div class="bg-white/10 backdrop-blur-lg rounded-2xl p-6 border border-white/20 hover:bg-white/15 transition shadow-lg">
+                        <div class="text-3xl font-bold text-white mb-1">12</div>
+                        <div class="text-purple-200 text-sm">Menunggu Tindak Lanjut</div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function toggleSubmenu(id) {
+            const submenu = document.getElementById('submenu-' + id);
+            const arrow = document.getElementById('arrow-' + id);
+            submenu.classList.toggle('active');
+            arrow.classList.toggle('rotate-180');
+        }
+
+        function selectMenu(menuId) {
+            const data = menuTitles[menuId] || { title: menuId.replace('-', ' '), subtitle: 'Data Modul ' + menuId };
+            
+            document.getElementById('pageTitle').textContent = data.title;
+            document.getElementById('pageSubtitle').textContent = data.subtitle;
+
+            document.querySelectorAll('.sidebar-item').forEach(item => {
+                item.classList.remove('sidebar-active');
+            });
+            const activeItem = document.querySelector(`[data-menu="${menuId}"]`);
+            if (activeItem) activeItem.classList.add('sidebar-active');
+
+            const contentArea = document.getElementById('contentArea');
+            
+            if (menuId === 'dashboard') {
+                contentArea.innerHTML = generateDashboardUI();
+            } else if (menuId === 'surat-tugas') {
+                contentArea.innerHTML = generateSuratTugasUI();
+            } else if (menuId === 'risalah') {
+                contentArea.innerHTML = generateRisalahUI();
+            } else {
+                contentArea.innerHTML = `
+                    <div class="bg-white/10 backdrop-blur-lg rounded-2xl p-8 border border-white/20 text-white">
+                        <div class="flex items-center gap-4 mb-6">
+                            <div class="w-16 h-16 bg-purple-500/20 rounded-2xl flex items-center justify-center">
+                                <svg class="w-8 h-8 text-purple-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+                                </svg>
+                            </div>
+                            <div>
+                                <h3 class="text-2xl font-bold">Modul ${data.title}</h3>
+                                <p class="text-purple-200">Konten ini masih dalam pengembangan.</p>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        // Initialize dashboard on load
+        window.onload = () => selectMenu('dashboard');
+    </script>
+</body>
+</html>

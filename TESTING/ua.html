@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SIMA - Sistem Management Audit</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Plus Jakarta Sans', 'sans-serif'],
+                    },
+                    colors: {
+                        sima: {
+                            dark: '#064e3b', 
+                            primary: '#065f46', 
+                            light: '#fdfbf7', 
+                            cream: '#f5f1e6', 
+                            accent: '#d97706', 
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { background-color: #fdfbf7; color: #1a2e28; }
+        .sidebar-gradient { background: linear-gradient(180deg, #064e3b 0%, #065f46 100%); }
+        .sidebar-item { transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); border-left: 4px solid transparent; }
+        
+        .sidebar-active {
+            background: rgba(245, 241, 230, 0.15) !important;
+            border-left: 4px solid #f5f1e6 !important;
+            color: #ffffff !important;
+            font-weight: 700;
+        }
+
+        .sub-item-active {
+            color: #ffffff !important;
+            font-weight: 800 !important;
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 8px;
+        }
+
+        .submenu {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .submenu.active { max-height: 1200px; }
+
+        .custom-scrollbar::-webkit-scrollbar { width: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.2); border-radius: 10px; }
+
+        .glass-card {
+            background: white;
+            border: 1px solid #e5e7eb;
+            box-shadow: 0 4px 25px -5px rgba(6, 78, 59, 0.08);
+        }
+
+        /* Login Background Animation */
+        .login-bg {
+            background: radial-gradient(circle at top right, #f5f1e6 0%, #fdfbf7 100%);
+        }
+    </style>
+</head>
+<body class="font-sans antialiased">
+
+    <!-- Login Screen -->
+    <div id="login-screen" class="fixed inset-0 z-[100] flex items-center justify-center login-bg px-6">
+        <div class="max-w-md w-full glass-card rounded-[3rem] p-10 md:p-12 animate-in fade-in zoom-in duration-500">
+            <div class="text-center mb-10">
+                <div class="w-20 h-20 bg-sima-dark rounded-3xl flex items-center justify-center mx-auto mb-6 shadow-2xl transform -rotate-6">
+                    <span class="text-white font-black text-2xl tracking-tighter">SPI</span>
+                </div>
+                <h1 class="text-3xl font-black text-sima-dark tracking-tight">Login SIMA</h1>
+                <p class="text-slate-500 font-medium mt-2">Sistem Informasi Management Audit</p>
+            </div>
+
+            <form id="login-form" onsubmit="handleLogin(event)" class="space-y-5">
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-widest text-slate-400 mb-2 ml-1">Username</label>
+                    <input type="text" required class="w-full px-6 py-4 rounded-2xl bg-sima-cream/30 border border-slate-200 focus:border-sima-primary focus:ring-4 focus:ring-sima-primary/5 outline-none transition-all font-semibold" placeholder="Masukkan username">
+                </div>
+                
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-widest text-slate-400 mb-2 ml-1">Role / Jabatan</label>
+                    <select id="login-role" required class="w-full px-6 py-4 rounded-2xl bg-sima-cream/30 border border-slate-200 focus:border-sima-primary focus:ring-4 focus:ring-sima-primary/5 outline-none transition-all font-semibold appearance-none">
+                        <option value="" disabled selected>Pilih Role Anda</option>
+                        <option value="Auditor / SPI">Auditor / SPI</option>
+                        <option value="Auditee">Auditee</option>
+                        <option value="Komite / Direksi">Komite / Direksi</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-widest text-slate-400 mb-2 ml-1">Password</label>
+                    <input type="password" required class="w-full px-6 py-4 rounded-2xl bg-sima-cream/30 border border-slate-200 focus:border-sima-primary focus:ring-4 focus:ring-sima-primary/5 outline-none transition-all font-semibold" placeholder="••••••••">
+                </div>
+
+                <button type="submit" class="w-full py-4 bg-sima-dark hover:bg-sima-primary text-white rounded-2xl font-bold shadow-xl shadow-sima-dark/20 transition-all transform hover:-translate-y-1 active:scale-95 mt-4">
+                    Masuk ke Sistem
+                </button>
+            </form>
+
+            <div class="mt-8 text-center">
+                <p class="text-[10px] text-slate-400 font-bold uppercase tracking-[0.2em]">Versi 2.0.4 • © 2024 SPI Team</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main App Content (Initially Hidden) -->
+    <div id="main-app" class="hidden flex h-screen overflow-hidden">
+        
+        <!-- Sidebar -->
+        <aside id="sidebar" class="w-80 sidebar-gradient h-full flex flex-col shrink-0 z-50 shadow-2xl">
+            <div class="p-8 flex items-center space-x-4 border-b border-white/10">
+                <div class="w-12 h-12 bg-white rounded-2xl flex items-center justify-center shadow-lg transform -rotate-3 transition-transform hover:rotate-0 cursor-pointer">
+                    <span class="text-sima-dark font-black text-xl tracking-tighter">SPI</span>
+                </div>
+                <div>
+                    <h1 class="font-extrabold text-2xl tracking-tight text-white leading-none">SIMA</h1>
+                    <p class="text-[10px] uppercase tracking-[0.2em] text-white/60 mt-1 font-bold">Audit Management</p>
+                </div>
+            </div>
+
+            <nav class="flex-1 overflow-y-auto custom-scrollbar p-4 space-y-1.5 mt-2">
+                <a id="nav-dashboard" onclick="handleMainMenuClick('dashboard', this)" class="sidebar-item sidebar-active flex items-center px-4 py-3 rounded-xl text-white/80 cursor-pointer hover:bg-white/5">
+                    <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path></svg>
+                    <span class="font-semibold tracking-wide">Dashboard</span>
+                </a>
+
+                <div class="pt-6 pb-2 text-[10px] font-bold text-white/40 px-4 uppercase tracking-[0.3em]">Proses Bisnis</div>
+                
+                <div class="group">
+                    <button id="btn-perencanaan" onclick="handleSubMenuToggle('plan-menu', 'chevron-plan', 'perencanaan', this)" class="sidebar-item w-full flex items-center justify-between px-4 py-3 rounded-xl text-white/80 hover:bg-white/5">
+                        <div class="flex items-center">
+                            <svg class="w-5 h-5 mr-3 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path></svg>
+                            <span class="font-semibold tracking-wide">Perencanaan</span>
+                        </div>
+                        <svg id="chevron-plan" class="w-4 h-4 transition-transform duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                    </button>
+                    <div id="plan-menu" class="submenu space-y-1 px-2 mt-1">
+                        <a onclick="handleSubItemClick('kriteria', this)" class="sub-item-link flex items-center px-8 py-2 text-sm text-white/60 hover:text-white transition-all cursor-pointer"><span class="mr-3 text-xs opacity-40 font-bold">»</span> Kriteria</a>
+                        <a onclick="handleSubItemClick('sto', this)" class="sub-item-link flex items-center px-8 py-2 text-sm text-white/60 hover:text-white transition-all cursor-pointer"><span class="mr-3 text-xs opacity-40 font-bold">»</span> STO</a>
+                        <a onclick="handleSubItemClick('audit-last', this)" class="sub-item-link flex items-center px-8 py-2 text-sm text-white/60 hover:text-white transition-all cursor-pointer"><span class="mr-3 text-xs opacity-40 font-bold">»</span> Audit Terakhir Dept</a>
+                        <a onclick="handleSubItemClick('risk-corp', this)" class="sub-item-link flex items-center px-8 py-2 text-sm text-white/60 hover:text-white transition-all cursor-pointer"><span class="mr-3 text-xs opacity-40 font-bold">»</span> Risk Corporate Dept</a>
+                        <a onclick="handleSubItemClick('universe', this)" class="sub-item-link flex items-center px-8 py-2 text-sm text-white/60 hover:text-white transition-all cursor-pointer"><span class="mr-3 text-xs opacity-40 font-bold">»</span> Audit Universe Dept</a>
+                        <a onclick="handleSubItemClick('kalender', this)" class="sub-item-link flex items-center px-8 py-2 text-sm text-white/60 hover:text-white transition-all cursor-pointer"><span class="mr-3 text-xs opacity-40 font-bold">»</span> Kalender</a>
+                        <a onclick="handleSubItemClick('rekap', this)" class="sub-item-link flex items-center px-8 py-2 text-sm text-white/60 hover:text-white transition-all cursor-pointer"><span class="mr-3 text-xs opacity-40 font-bold">»</span> Rekap Kalender</a>
+                        <a onclick="handleSubItemClick('agenda1', this)" class="sub-item-link flex items-center px-8 py-2 text-sm text-white/60 hover:text-white transition-all cursor-pointer"><span class="mr-3 text-xs opacity-40 font-bold">»</span> Agenda Form 1</a>
+                        <a onclick="handleSubItemClick('agenda2', this)" class="sub-item-link flex items-center px-8 py-2 text-sm text-white/60 hover:text-white transition-all cursor-pointer"><span class="mr-3 text-xs opacity-40 font-bold">»</span> Agenda Form 2</a>
+                        <a onclick="handleSubItemClick('hitung', this)" class="sub-item-link flex items-center px-8 py-2 text-sm text-white/60 hover:text-white transition-all cursor-pointer"><span class="mr-3 text-xs opacity-40 font-bold">»</span> Perhitungan Hari</a>
+                        <a onclick="handleSubItemClick('pkat', this)" class="sub-item-link flex items-center px-8 py-2 text-sm text-white/60 hover:text-white transition-all cursor-pointer"><span class="mr-3 text-xs opacity-40 font-bold">»</span> PKAT</a>
+                        <a onclick="handleSubItemClick('pknat', this)" class="sub-item-link flex items-center px-8 py-2 text-sm text-white/60 hover:text-white transition-all cursor-pointer"><span class="mr-3 text-xs opacity-40 font-bold">»</span> PKNAT</a>
+                        <a onclick="handleSubItemClick('laporan-p', this)" class="sub-item-link flex items-center px-8 py-2 text-sm text-white/60 hover:text-white transition-all cursor-pointer"><span class="mr-3 text-xs opacity-40 font-bold">»</span> Laporan</a>
+                    </div>
+                </div>
+
+                <div class="group">
+                    <button id="btn-pelaksanaan" onclick="handleSubMenuToggle('exec-menu', 'chevron-exec', 'pelaksanaan', this)" class="sidebar-item w-full flex items-center justify-between px-4 py-3 rounded-xl text-white/80 hover:bg-white/5">
+                        <div class="flex items-center">
+                            <svg class="w-5 h-5 mr-3 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                            <span class="font-semibold tracking-wide">Pelaksanaan</span>
+                        </div>
+                        <svg id="chevron-exec" class="w-4 h-4 transition-transform duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                    </button>
+                    <div id="exec-menu" class="submenu space-y-1 px-2 mt-1">
+                        <a onclick="handleSubItemClick('audit-prog', this)" class="sub-item-link flex items-center px-8 py-2 text-sm text-white/60 hover:text-white transition-all cursor-pointer"><span class="mr-3 text-xs opacity-40 font-bold">»</span> Audit Program</a>
+                        <a onclick="handleSubItemClick('risalah', this)" class="sub-item-link flex items-center px-8 py-2 text-sm text-white/60 hover:text-white transition-all cursor-pointer"><span class="mr-3 text-xs opacity-40 font-bold">»</span> Risalah</a>
+                        <a onclick="handleSubItemClick('kertas-kerja', this)" class="sub-item-link flex items-center px-8 py-2 text-sm text-white/60 hover:text-white transition-all cursor-pointer"><span class="mr-3 text-xs opacity-40 font-bold">»</span> Kertas Kerja</a>
+                        <a onclick="handleSubItemClick('laporan-supervisi', this)" class="sub-item-link flex items-center px-8 py-2 text-sm text-white/60 hover:text-white transition-all cursor-pointer"><span class="mr-3 text-xs opacity-40 font-bold">»</span> Lap Hasil Supervisi</a>
+                        <a onclick="handleSubItemClick('lha', this)" class="sub-item-link flex items-center px-8 py-2 text-sm text-white/60 hover:text-white transition-all cursor-pointer"><span class="mr-3 text-xs opacity-40 font-bold">»</span> Lap Hasil Audit</a>
+                        <a onclick="handleSubItemClick('tanggapan', this)" class="sub-item-link flex items-center px-8 py-2 text-sm text-white/60 hover:text-white transition-all cursor-pointer"><span class="mr-3 text-xs opacity-40 font-bold">»</span> Permintaan Tanggapan</a>
+                        <a onclick="handleSubItemClick('perhatian', this)" class="sub-item-link flex items-center px-8 py-2 text-sm text-white/60 hover:text-white transition-all cursor-pointer"><span class="mr-3 text-xs opacity-40 font-bold">»</span> Perhatian LHP</a>
+                        <a onclick="handleSubItemClick('surat-tugas', this)" class="sub-item-link flex items-center px-8 py-2 text-sm text-white/60 hover:text-white transition-all cursor-pointer"><span class="mr-3 text-xs opacity-40 font-bold">»</span> Surat Tugas</a>
+                        <a onclick="handleSubItemClick('final-lha', this)" class="sub-item-link flex items-center px-8 py-2 text-sm text-white/60 hover:text-white transition-all cursor-pointer"><span class="mr-3 text-xs opacity-40 font-bold">»</span> Final LHA</a>
+                        <a onclick="handleSubItemClick('status-exec', this)" class="sub-item-link flex items-center px-8 py-2 text-sm text-white/60 hover:text-white transition-all cursor-pointer"><span class="mr-3 text-xs opacity-40 font-bold">»</span> Status Pelaksanaan</a>
+                    </div>
+                </div>
+
+                <div class="group">
+                    <button id="btn-tindaklanjut" onclick="handleSubMenuToggle('tl-menu', 'chevron-tl', 'tindaklanjut', this)" class="sidebar-item w-full flex items-center justify-between px-4 py-3 rounded-xl text-white/80 hover:bg-white/5">
+                        <div class="flex items-center">
+                            <svg class="w-5 h-5 mr-3 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                            <span class="font-semibold tracking-wide">Tindak Lanjut</span>
+                        </div>
+                        <svg id="chevron-tl" class="w-4 h-4 transition-transform duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                    </button>
+                    <div id="tl-menu" class="submenu space-y-1 px-2 mt-1">
+                        <a onclick="handleSubItemClick('daftar-lha', this)" class="sub-item-link flex items-center px-8 py-2 text-sm text-white/60 hover:text-white transition-all cursor-pointer"><span class="mr-3 text-xs opacity-40 font-bold">»</span> Daftar LHA</a>
+                        <a onclick="handleSubItemClick('input-tl', this)" class="sub-item-link flex items-center px-8 py-2 text-sm text-white/60 hover:text-white transition-all cursor-pointer"><span class="mr-3 text-xs opacity-40 font-bold">»</span> Input Tindak Lanjut</a>
+                        <a onclick="handleSubItemClick('upload-bukti', this)" class="sub-item-link flex items-center px-8 py-2 text-sm text-white/60 hover:text-white transition-all cursor-pointer"><span class="mr-3 text-xs opacity-40 font-bold">»</span> Upload Bukti TL</a>
+                        <a onclick="handleSubItemClick('verif-spi', this)" class="sub-item-link flex items-center px-8 py-2 text-sm text-white/60 hover:text-white transition-all cursor-pointer"><span class="mr-3 text-xs opacity-40 font-bold">»</span> Verifikasi SPI</a>
+                        <a onclick="handleSubItemClick('status-riwayat', this)" class="sub-item-link flex items-center px-8 py-2 text-sm text-white/60 hover:text-white transition-all cursor-pointer"><span class="mr-3 text-xs opacity-40 font-bold">»</span> Status & Riwayat</a>
+                        <a onclick="handleSubItemClick('mon-tl', this)" class="sub-item-link flex items-center px-8 py-2 text-sm text-white/60 hover:text-white transition-all cursor-pointer"><span class="mr-3 text-xs opacity-40 font-bold">»</span> Monitoring TL (Grafik)</a>
+                    </div>
+                </div>
+
+                <div class="pt-6 pb-2 text-[10px] font-bold text-white/40 px-4 uppercase tracking-[0.3em]">Sistem</div>
+                
+                <a id="nav-users" onclick="handleMainMenuClick('user-management', this)" class="sidebar-item flex items-center px-4 py-3 rounded-xl text-white/80 cursor-pointer hover:bg-white/5">
+                    <svg class="w-5 h-5 mr-3 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
+                    <span class="font-semibold tracking-wide">User Management</span>
+                </a>
+
+                <a onclick="logout()" class="sidebar-item flex items-center px-4 py-3 rounded-xl text-red-300 hover:text-white cursor-pointer hover:bg-red-500/20">
+                    <svg class="w-5 h-5 mr-3 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
+                    <span class="font-semibold tracking-wide">Logout</span>
+                </a>
+            </nav>
+
+            <div class="p-6 bg-black/10 border-t border-white/5">
+                <div class="flex items-center space-x-3">
+                    <div id="user-avatar" class="w-10 h-10 rounded-full bg-sima-accent flex items-center justify-center text-white font-bold shadow-lg uppercase">AS</div>
+                    <div>
+                        <p id="user-name" class="text-xs font-bold text-white">Admin SPI</p>
+                        <p id="user-role" class="text-[10px] text-white/40">Auditor Utama</p>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="flex-1 flex flex-col min-w-0">
+            <header class="h-20 bg-white border-b border-sima-cream/50 flex items-center justify-between px-10 shrink-0">
+                <div class="flex flex-col">
+                    <h2 id="page-title" class="text-xl font-extrabold text-sima-dark tracking-tight">Dashboard Overview</h2>
+                    <div class="flex items-center text-[11px] text-slate-400 font-bold uppercase tracking-wider">
+                        <span>SIMA</span>
+                        <svg class="w-3 h-3 mx-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
+                        <span id="breadcrumb-active" class="text-sima-accent">Utama</span>
+                    </div>
+                </div>
+            </header>
+
+            <div id="main-scroll" class="flex-1 overflow-y-auto p-10 custom-scrollbar bg-[#fdfbf7]">
+                <!-- Dashboard Section -->
+                <div id="section-dashboard" class="space-y-8 animate-in fade-in duration-500">
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                        <div class="glass-card rounded-[2.5rem] p-8 border-l-8 border-l-sima-dark">
+                            <p class="text-slate-400 text-xs font-bold uppercase tracking-widest mb-1">PKAT Berjalan</p>
+                            <h3 class="text-4xl font-black text-sima-dark tracking-tighter">128</h3>
+                        </div>
+                        <div class="glass-card rounded-[2.5rem] p-8 border-l-8 border-l-sima-accent">
+                            <p class="text-slate-400 text-xs font-bold uppercase tracking-widest mb-1">Temuan Urgent</p>
+                            <h3 class="text-4xl font-black text-sima-dark tracking-tighter">42</h3>
+                        </div>
+                        <div class="glass-card rounded-[2.5rem] p-8 border-l-8 border-l-emerald-400">
+                            <p class="text-slate-400 text-xs font-bold uppercase tracking-widest mb-1">Audit Selesai</p>
+                            <h3 class="text-4xl font-black text-sima-dark tracking-tighter">94%</h3>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Content Placeholder -->
+                <div id="section-placeholder" class="hidden animate-in fade-in slide-in-from-bottom-4 duration-500">
+                    <div class="glass-card rounded-[3rem] p-24 text-center bg-white/40">
+                        <div class="w-20 h-20 bg-sima-cream rounded-3xl flex items-center justify-center mx-auto mb-6 shadow-inner text-sima-dark">
+                            <svg class="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                        </div>
+                        <h2 id="placeholder-title" class="text-3xl font-black text-sima-dark mb-4">Modul Fitur</h2>
+                        <p id="placeholder-desc" class="text-slate-500 max-w-lg mx-auto text-lg leading-relaxed">Pilih salah satu sub-menu di samping untuk menampilkan data spesifik modul ini.</p>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // Logika Autentikasi
+        function handleLogin(event) {
+            event.preventDefault();
+            const usernameInput = event.target.querySelector('input[type="text"]').value;
+            const roleSelect = document.getElementById('login-role').value;
+
+            // Simulasi proses login
+            const loginBtn = event.target.querySelector('button');
+            loginBtn.innerText = "Memproses...";
+            loginBtn.disabled = true;
+
+            setTimeout(() => {
+                // Update Profil UI berdasarkan role
+                document.getElementById('user-name').innerText = usernameInput || "User SIMA";
+                document.getElementById('user-role').innerText = roleSelect;
+                document.getElementById('user-avatar').innerText = (usernameInput.substring(0, 2) || "US").toUpperCase();
+
+                // Switch Screen
+                document.getElementById('login-screen').classList.add('hidden');
+                document.getElementById('main-app').classList.remove('hidden');
+                
+                // Reset Dashboard UI
+                handleMainMenuClick('dashboard', document.getElementById('nav-dashboard'));
+            }, 800);
+        }
+
+        function logout() {
+            if(confirm("Apakah Anda yakin ingin keluar dari sistem?")) {
+                document.getElementById('main-app').classList.add('hidden');
+                document.getElementById('login-screen').classList.remove('hidden');
+                
+                // Reset Form
+                document.getElementById('login-form').reset();
+                const loginBtn = document.querySelector('#login-form button');
+                loginBtn.innerText = "Masuk ke Sistem";
+                loginBtn.disabled = false;
+            }
+        }
+
+        // Data & Navigasi Dashboard
+        const pageData = {
+            'dashboard': { title: 'Dashboard Overview', bread: 'Utama', desc: 'Ringkasan aktivitas audit internal.' },
+            'perencanaan': { title: 'Modul Perencanaan', bread: 'Perencanaan', desc: 'Kelola seluruh rencana kerja audit tahunan di sini.' },
+            'pelaksanaan': { title: 'Modul Pelaksanaan', bread: 'Pelaksanaan', desc: 'Proses audit lapangan dan pengumpulan bukti.' },
+            'tindaklanjut': { title: 'Modul Tindak Lanjut', bread: 'Tindak Lanjut', desc: 'Pemantauan hasil rekomendasi audit.' },
+            'user-management': { title: 'User Management', bread: 'Sistem', desc: 'Pengaturan hak akses pengguna.' },
+            'kriteria': { title: 'Kriteria', bread: 'Perencanaan', desc: 'Standar penilaian audit.' },
+            'sto': { title: 'STO', bread: 'Perencanaan', desc: 'Standar dan Target Operasional.' },
+            'audit-last': { title: 'Audit Terakhir Dept', bread: 'Perencanaan', desc: 'Riwayat data audit departemen.' },
+            'risk-corp': { title: 'Risk Corporate Dept', bread: 'Perencanaan', desc: 'Risiko korporat departemen.' },
+            'universe': { title: 'Audit Universe Dept', bread: 'Perencanaan', desc: 'Pemetaan semesta audit.' },
+            'kalender': { title: 'Kalender Audit', bread: 'Perencanaan', desc: 'Jadwal audit tahunan.' },
+            'rekap': { title: 'Rekap Kalender', bread: 'Perencanaan', desc: 'Ringkasan distribusi jadwal.' },
+            'agenda1': { title: 'Agenda Form 1', bread: 'Perencanaan', desc: 'Agenda persiapan tahap awal.' },
+            'agenda2': { title: 'Agenda Form 2', bread: 'Perencanaan', desc: 'Agenda teknis pelaksanaan.' },
+            'hitung': { title: 'Perhitungan Hari', bread: 'Perencanaan', desc: 'Kalkulasi hari efektif audit.' },
+            'pkat': { title: 'PKAT', bread: 'Perencanaan', desc: 'Program Kerja Audit Tahunan.' },
+            'pknat': { title: 'PKNAT', bread: 'Perencanaan', desc: 'Program Kerja Non Audit Tahunan.' },
+            'laporan-p': { title: 'Laporan', bread: 'Perencanaan', desc: 'Dokumen final perencanaan.' },
+            'audit-prog': { title: 'Audit Program', bread: 'Pelaksanaan', desc: 'Langkah-langkah teknis audit.' },
+            'risalah': { title: 'Risalah', bread: 'Pelaksanaan', desc: 'Catatan diskusi audit.' },
+            'kertas-kerja': { title: 'Kertas Kerja', bread: 'Pelaksanaan', desc: 'Dokumen pendukung temuan.' },
+            'laporan-supervisi': { title: 'Lap Hasil Supervisi', bread: 'Pelaksanaan', desc: 'Hasil pengawasan tim audit.' },
+            'lha': { title: 'Lap Hasil Audit', bread: 'Pelaksanaan', desc: 'Draft laporan hasil temuan.' },
+            'tanggapan': { title: 'Permintaan Tanggapan', bread: 'Pelaksanaan', desc: 'Konfirmasi temuan ke Auditee.' },
+            'perhatian': { title: 'Perhatian LHP', bread: 'Pelaksanaan', desc: 'Catatan penting laporan.' },
+            'surat-tugas': { title: 'Surat Tugas', bread: 'Pelaksanaan', desc: 'Dokumen penugasan resmi.' },
+            'final-lha': { title: 'Final LHA', bread: 'Pelaksanaan', desc: 'Laporan Hasil Audit final.' },
+            'status-exec': { title: 'Status Pelaksanaan', bread: 'Pelaksanaan', desc: 'Progress audit berjalan.' },
+            'daftar-lha': { title: 'Daftar LHA', bread: 'Tindak Lanjut', desc: 'Rekapitulasi LHA selesai.' },
+            'input-tl': { title: 'Input Tindak Lanjut', bread: 'Tindak Lanjut', desc: 'Form pengisian aksi perbaikan.' },
+            'upload-bukti': { title: 'Upload Bukti TL', bread: 'Tindak Lanjut', desc: 'Unggah dokumen pendukung TL.' },
+            'verif-spi': { title: 'Verifikasi SPI', bread: 'Tindak Lanjut', desc: 'Pengecekan bukti oleh SPI.' },
+            'status-riwayat': { title: 'Status & Riwayat', bread: 'Tindak Lanjut', desc: 'Log perkembangan temuan.' },
+            'mon-tl': { title: 'Monitoring TL (Grafik)', bread: 'Tindak Lanjut', desc: 'Visualisasi status penyelesaian.' }
+        };
+
+        function resetNav() {
+            document.querySelectorAll('.sidebar-item').forEach(el => el.classList.remove('sidebar-active'));
+            document.querySelectorAll('.sub-item-link').forEach(el => {
+                el.classList.remove('sub-item-active');
+                const sym = el.querySelector('span');
+                if(sym) sym.classList.add('opacity-40');
+            });
+        }
+
+        function updateUI(id) {
+            const dashboard = document.getElementById('section-dashboard');
+            const placeholder = document.getElementById('section-placeholder');
+            const data = pageData[id] || { title: id, bread: 'Menu', desc: 'Sedang dikembangkan.' };
+
+            if (id === 'dashboard') {
+                dashboard.classList.remove('hidden');
+                placeholder.classList.add('hidden');
+            } else {
+                dashboard.classList.add('hidden');
+                placeholder.classList.remove('hidden');
+                document.getElementById('placeholder-title').innerText = data.title;
+                document.getElementById('placeholder-desc').innerText = data.desc;
+            }
+
+            document.getElementById('page-title').innerText = data.title;
+            document.getElementById('breadcrumb-active').innerText = data.bread;
+        }
+
+        function handleMainMenuClick(id, el) {
+            resetNav();
+            if(el) el.classList.add('sidebar-active');
+            document.querySelectorAll('.submenu').forEach(m => m.classList.remove('active'));
+            document.querySelectorAll('[id^="chevron-"]').forEach(c => c.style.transform = 'rotate(0deg)');
+            updateUI(id);
+        }
+
+        function handleSubMenuToggle(menuId, chevronId, dataId, btnEl) {
+            const menu = document.getElementById(menuId);
+            const chevron = document.getElementById(chevronId);
+            const isOpen = menu.classList.contains('active');
+
+            resetNav();
+            btnEl.classList.add('sidebar-active');
+
+            if (isOpen) {
+                menu.classList.remove('active');
+                chevron.style.transform = 'rotate(0deg)';
+            } else {
+                document.querySelectorAll('.submenu').forEach(m => m.classList.remove('active'));
+                document.querySelectorAll('[id^="chevron-"]').forEach(c => c.style.transform = 'rotate(0deg)');
+                menu.classList.add('active');
+                chevron.style.transform = 'rotate(180deg)';
+            }
+            updateUI(dataId);
+        }
+
+        function handleSubItemClick(id, el) {
+            resetNav();
+            el.classList.add('sub-item-active');
+            const sym = el.querySelector('span');
+            if(sym) sym.classList.remove('opacity-40');
+
+            const parentGroup = el.closest('.group');
+            if(parentGroup) {
+                parentGroup.querySelector('button').classList.add('sidebar-active');
+            }
+            updateUI(id);
+        }
+    </script>
+</body>
+</html>
